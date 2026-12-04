@@ -1,0 +1,227 @@
+"""Personal storage for the test site and a read-only academic lookup."""
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+
+router = APIRouter(prefix='/api/academy-test/storage')
+ROOT = Path(__file__).resolve().parent
+DB_PATH = Path(os.getenv('HEBREWVERBS_TEST_STORAGE_DB', str(ROOT / 'academy_test_storage.sqlite3')))
+COOKIE = 'hebrewverbs_test_storage'
+ORIGIN = 'https://hebrewverbs-api.duckdns.org'
+LANGS = ('he', 'ru', 'uk', 'en')
+
+
+@contextmanager
+def database():
+    with closing(sqlite3.connect(DB_PATH)) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY)')
+        for table in ('verbs', 'examples', 'binyanim'):
+            db.execute(f'''CREATE TABLE IF NOT EXISTS {table} (
+                user_id TEXT NOT NULL, verb_key TEXT NOT NULL, payload TEXT NOT NULL,
+                PRIMARY KEY(user_id, verb_key))''')
+        yield db
+
+
+def same_origin(request):
+    if request.headers.get('origin') != ORIGIN:
+        raise HTTPException(403, 'Invalid origin')
+
+
+def session_id(request):
+    token = request.cookies.get(COOKIE, '')
+    return hashlib.sha256(token.encode()).hexdigest() if token else ''
+
+
+def require_session(db, request):
+    key = session_id(request)
+    if not key or not db.execute('SELECT 1 FROM sessions WHERE id=?', (key,)).fetchone():
+        raise HTTPException(401, 'Session required')
+    return key
+
+
+def lookup(db, table, user, key):
+    row = db.execute(f'SELECT payload FROM {table} WHERE user_id=? AND verb_key=?', (user,key)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def store(db, table, user, key, value):
+    encoded = json.dumps(value, ensure_ascii=False)
+    if len(encoded.encode()) > 250000:
+        raise HTTPException(413, 'Record too large')
+    db.execute(f'''INSERT INTO {table} VALUES(?,?,?)
+        ON CONFLICT(user_id,verb_key) DO UPDATE SET payload=excluded.payload''', (user,key,encoded))
+
+
+class PersonalVerb(BaseModel):
+    key: str = Field(min_length=1, max_length=200)
+    record: dict
+
+
+class Examples(BaseModel):
+    examples: list[dict] = Field(max_length=20)
+
+
+@router.post('/session')
+def session(request: Request, response: Response):
+    same_origin(request)
+    with database() as db:
+        if db.execute('SELECT 1 FROM sessions WHERE id=?', (session_id(request),)).fetchone():
+            return {'ok': True}
+        token = secrets.token_urlsafe(32)
+        db.execute('INSERT INTO sessions VALUES(?)', (hashlib.sha256(token.encode()).hexdigest(),))
+    response.set_cookie(COOKIE, token, max_age=31536000, path='/api/academy-test/storage',
+                        secure=True, httponly=True, samesite='strict')
+    return {'ok': True}
+
+
+@router.get('/verbs')
+def list_verbs(request: Request):
+    with database() as db:
+        user = require_session(db, request)
+        rows = db.execute('SELECT verb_key,payload FROM verbs WHERE user_id=?', (user,))
+        return {'verbs': {key:json.loads(value) for key,value in rows}}
+
+
+@router.put('/verbs')
+def put_verb(item: PersonalVerb, request: Request):
+    same_origin(request)
+    from academy_minimal_candidate import _VERB_SLOTS
+    data = item.record.get('data')
+    if item.record.get('base') != item.key or not isinstance(data, dict) or not isinstance(data.get('infinitive'), dict):
+        raise HTTPException(422, 'Invalid conjugation')
+    for tense, slots in _VERB_SLOTS.items():
+        rows = data.get(tense)
+        if not isinstance(rows, list) or len(rows) != len(slots) or not all(
+            isinstance(row, dict) and isinstance(row.get('he'), str) and row['he'] for row in rows
+        ):
+            raise HTTPException(422, 'Incomplete conjugation')
+    with database() as db:
+        user = require_session(db, request)
+        store(db, 'verbs', user, item.key, item.record)
+    return {'ok': True}
+
+
+@router.delete('/verbs/{key}')
+def delete_verb(key: str, request: Request):
+    same_origin(request)
+    with database() as db:
+        owner_and_key = (require_session(db, request), key)
+        db.execute('DELETE FROM examples WHERE user_id=? AND verb_key=?', owner_and_key)
+        db.execute('DELETE FROM binyanim WHERE user_id=? AND verb_key=?', owner_and_key)
+        db.execute('DELETE FROM verbs WHERE user_id=? AND verb_key=?', owner_and_key)
+    return {'ok': True}
+
+
+@router.get('/verbs/{key}/examples')
+def get_examples(key: str, request: Request):
+    with database() as db:
+        user = require_session(db, request)
+        if not lookup(db,'verbs',user,key):
+            raise HTTPException(404, 'Personal table required')
+        return {'examples': lookup(db,'examples',user,key) or []}
+
+
+@router.put('/verbs/{key}/examples')
+def put_examples(key: str, data: Examples, request: Request):
+    same_origin(request)
+    if not all(all(isinstance(row.get(lang),str) and row[lang].strip() for lang in LANGS) for row in data.examples):
+        raise HTTPException(422, 'Invalid examples')
+    with database() as db:
+        user = require_session(db, request)
+        db.execute('BEGIN IMMEDIATE')
+        if not lookup(db,'verbs',user,key):
+            raise HTTPException(404, 'Personal table required')
+        store(db,'examples',user,key,data.examples)
+    return {'ok': True}
+
+
+@router.delete('/verbs/{key}/examples')
+def delete_examples(key: str, request: Request):
+    same_origin(request)
+    with database() as db:
+        db.execute('DELETE FROM examples WHERE user_id=? AND verb_key=?', (require_session(db,request),key))
+    return {'ok': True}
+
+
+class BinyanEntry(BaseModel):
+    id: str
+    he: str = Field(min_length=1, max_length=120)
+    ru: str = Field(min_length=1, max_length=300)
+    uk: str = Field(min_length=1, max_length=300)
+    en: str = Field(min_length=1, max_length=300)
+    past_translation: bool = False
+
+
+class BinyanList(BaseModel):
+    root: str = Field(pattern=r'^[א-ת]{2,4}$')
+    bins: list[BinyanEntry] = Field(min_length=1, max_length=7)
+
+
+@router.get('/verbs/{key}/binyanim')
+def get_binyanim(key: str, request: Request):
+    with database() as db:
+        user = require_session(db, request)
+        if not lookup(db, 'verbs', user, key):
+            raise HTTPException(404, 'Personal table required')
+        return {'binyanim': lookup(db, 'binyanim', user, key)}
+
+
+@router.put('/verbs/{key}/binyanim')
+def put_binyanim(key: str, data: BinyanList, request: Request):
+    same_origin(request)
+    allowed = {'paal', 'nifal', 'piel', 'pual', 'hifil', 'hufal', 'hitpael'}
+    ids = {item.id for item in data.bins}
+    if not ids <= allowed or len(ids) != len(data.bins):
+        raise HTTPException(422, 'Invalid binyan list')
+    with database() as db:
+        user = require_session(db, request)
+        db.execute('BEGIN IMMEDIATE')
+        record = lookup(db, 'verbs', user, key)
+        if record is None:
+            raise HTTPException(404, 'Personal table required')
+        if record['data'].get('root') not in (None, '', data.root):
+            raise HTTPException(422, 'Root does not match personal table')
+        store(db, 'binyanim', user, key, data.model_dump(exclude_defaults=True))
+    return {'ok': True}
+
+
+@router.delete('/verbs/{key}/binyanim')
+def delete_binyanim(key: str, request: Request):
+    same_origin(request)
+    with database() as db:
+        db.execute('DELETE FROM binyanim WHERE user_id=? AND verb_key=?', (require_session(db, request), key))
+    return {'ok': True}
+
+
+@router.get('/academy')
+def academy_lookup(topic: str, binyan: str | None=None, root: str | None=None):
+    from academy_minimal_candidate import _academy_matches, _pointed
+    with (ROOT / 'academy_master.json').open(encoding='utf-8') as source:
+        academy = json.load(source)
+    for record in academy:
+        record['infinitive'] = record.get('infinitive') or '—'
+        record['infinitives'] = record.get('infinitives') or []
+    matches = _academy_matches(academy, topic, binyan, root)
+    if len(matches) != 1:
+        return {'record': None}
+    r = matches[0]
+    passive = r['binyan_api'] in ('pual','hufal')
+    he = r['forms']['past'][3][0] if passive else r['infinitive']
+    headings = {'he':he, **{lang:r.get(lang) or he for lang in LANGS[1:]}}
+    if not passive:
+        headings['he'] = next((word for word in r['infinitives'] if _pointed(word)==_pointed(topic)),he)
+    layouts = {'present':(0,1,0,1,0,1,2,2,3,2,3),'past':range(9),'future':range(9),'imperative':range(4)}
+    result = {'infinitive':headings, 'grammaticalInfinitive':dict.fromkeys(LANGS,'—') if passive else headings,
+              'root':r['root'], 'binyan':r['binyan_api']}
+    for tense, slots in layouts.items():
+        rows = [['—']]*4 if passive and tense=='imperative' else r['forms'][tense]
+        result[tense] = [{'he':rows[i][0], 'ru':'—', 'uk':'—', 'en':'—'} for i in slots]
+    base = ':'.join((r['root'],r['binyan_api'],_pointed(he))) if passive else he
+    return {'record': {'base':base,'data':result,'aliases':[]}}

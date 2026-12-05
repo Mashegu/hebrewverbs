@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Изучение спряжения глаголов иврита"><title>Спряжение глаголов — Иврит</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17243b;background:#f5f7fb}*{box-sizing:border-box}body{margin:0}a{color:inherit}button{font:inherit;cursor:pointer}.wrap{max-width:600px;margin:auto;padding-inline:clamp(10px,4vw,20px)}.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 0 6px}.brand{font-weight:750;font-size:clamp(1.5rem,5vw,1.8rem);line-height:1.2;margin:12px 0 8px}nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}.btn{border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;background:white;text-decoration:none;font-weight:600}.btn.primary{background:#215cc5;color:white;border-color:#215cc5}.btn:hover,.btn:focus-visible{outline:2px solid #8eb5ff;outline-offset:2px}main{padding-block:12px 16px}.hero{background:white;border:1px solid #e1e7ef;border-radius:14px;padding:clamp(10px,1.5vw,16px);box-shadow:0 8px 30px #17243b0b}h1{font-size:clamp(1.65rem,3vw,2.35rem);margin:0;line-height:1.15;flex-shrink:0}.description{font-size:clamp(1.125rem,3.8vw,1.25rem);line-height:1.5;margin:0 0 14px;color:#46566d}.actions .btn{display:block;padding:12px 14px;font-size:1.125rem;line-height:1.3;text-align:center}.ad{margin-top:8px;min-height:90px;border:2px dashed #b8c4d5;border-radius:15px;display:grid;place-items:center;text-align:center;padding:14px;font-size:1.125rem;color:#627187;background:#eef2f8}.ad strong{display:block;color:#3b4b61;margin-bottom:4px}footer{border-top:1px solid #dfe5ee;padding:12px 0;color:#66758b;font-size:1rem}[hidden]{display:none!important}@media(max-width:750px){.top{align-items:flex-start}.top h1{width:100%}nav{margin-left:0}.btn{text-align:center}}@media(max-width:550px){nav{width:100%}nav .btn{flex:1}}
+
+.brand-row{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
+.brand-row .brand{margin:0}
+.help-toggle{list-style:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid #215cc5;border-radius:50%;background:white;color:#174797;font-size:1.25rem;font-weight:750;cursor:pointer}
+.help-toggle::-webkit-details-marker{display:none}
+.help-guide{margin:0 0 14px;padding:14px;background:#eef2f8;border-radius:9px;font-size:1.125rem;line-height:1.5}
+.help-guide h3{margin:0 0 8px;font-size:1.125rem}
+.help-guide p{margin:0 0 8px}
+.actions{display:grid;gap:8px}
+.demo{margin-top:14px;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:1.125rem;line-height:1.45}
+.demo summary{cursor:pointer;font-weight:700}
+.demo label,.demo input{display:block;margin-top:8px}
+.demo input{width:100%;padding:8px;font:inherit}
+.demo form button{margin-top:8px}
+.demo dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.demo dd{margin:0}
+.title-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%}
+.title-row h1{width:auto;flex-shrink:1}
+.languages,.demo-controls{display:flex;gap:6px}
+.languages .btn{padding:6px 8px}
+.languages [aria-pressed="true"]{background:#215cc5;color:white}
+.demo{margin:8px 0 14px;padding:0 12px 12px;overflow:hidden}
+.demo{max-width:430px;margin-inline:auto;background:white;padding-inline:8px}
+#demo-title{margin:8px 0}
+.demo-header{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:91px;padding:7px 9px 7px 11px;border:1.5px solid #dda900;border-radius:11px;background:#fff0a8;box-shadow:0 1px 2px #0002}
+.demo-nav{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:4px;margin:0;min-width:0}
+.demo-nav .btn{padding:0;border:0;background:transparent;color:#000;font:900 clamp(14px,4.15vw,25px)/1.12 Arial,Helvetica,sans-serif;text-align:left}
+.demo-nav [aria-pressed="true"]{color:#0769c9}
+.demo-toolbar{display:flex;align-items:center;flex:none;gap:3px}
+.demo-toolbar .languages{gap:clamp(3px,1.5vw,8px);padding:3px 4px;background:#ffff81}
+.demo-toolbar .btn{padding:0;border:0;background:transparent;color:#777;font:400 clamp(15px,4.7vw,25px)/1.15 Arial,Helvetica,sans-serif}
+.demo-toolbar .languages [aria-pressed="true"]{background:transparent;color:#000;font-weight:900}
+.demo-toolbar #demo-menu{width:29px;height:38px;color:#000;font-size:25px}
+.demo label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.demo input{height:48px;min-height:48px;margin:5px auto 0;border:1.5px solid #111;border-radius:11px;text-align:center;font:400 19px Arial,Helvetica,sans-serif}
+.demo-controls{justify-content:center;gap:9px;margin-top:5px}
+.demo-controls .btn{display:grid;place-items:center;width:59px;height:59px;margin:0;padding:0;border:1.5px solid #111;border-radius:13px;font:400 30px/1 Arial,Helvetica,sans-serif}
+.demo-controls #demo-ai{font-size:23px;text-decoration:underline}
+.demo-controls .btn:disabled{opacity:.45;cursor:default}
+.demo p{margin:8px 0 0}
+.demo p:empty{margin:0}
+#demo-list{padding:8px 0}
+#demo-list .btn{display:block;width:100%;margin-bottom:4px}
+.actions{margin-top:12px}
+.access-price{margin:12px 0;font-size:1.125rem;line-height:1.45;font-weight:600}
+.demo-form-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #e1e7ef}
+.demo-he{font-size:1.2em;white-space:nowrap}
+.demo-form-row .demo-he{white-space:normal}
+</style></head><body><main class="wrap"><section class="hero" aria-labelledby="page-title"><div class="top"><div class="title-row"><h1 id="page-title">Спряжение глаголов</h1><div class="languages" role="group" aria-label="Язык / Мова / Language"><button class="btn" type="button" data-lang="ru" aria-label="Русский" aria-pressed="true">RU</button><button class="btn" type="button" data-lang="uk" aria-label="Українська" aria-pressed="false">UK</button><button class="btn" type="button" data-lang="en" aria-label="English" aria-pressed="false">EN</button></div></div><nav aria-label="Учётная запись"><button class="btn" id="login" type="button">Вход</button><button class="btn" id="register" type="button">Регистрация</button><button class="btn" id="logout" type="button" hidden>Выход</button></nav></div><div class="brand-row"><h2 class="brand" id="brand-title">Изучаем иврит</h2><button type="button" class="help-toggle" id="help-toggle" aria-label="Справка по работе с сайтом" aria-expanded="true" aria-controls="help-guide">?</button></div>
+<section class="demo" aria-labelledby="demo-title">
+<h3 id="demo-title">Попробовать бесплатно</h3>
+<div class="demo-header">
+<nav class="demo-nav" aria-label="Разделы демо">
+<button type="button" class="btn" data-section="verbs" aria-pressed="true">Спряжение глаголов</button>
+<button type="button" class="btn" data-section="examples" aria-pressed="false">Примеры</button>
+<button type="button" class="btn" data-section="roots" aria-pressed="false">Корни иврита</button>
+</nav>
+<div class="demo-toolbar"><div class="languages" role="group" aria-label="Язык / Мова / Language"><button class="btn" type="button" data-lang="ru" aria-label="Русский" aria-pressed="true">RU</button><button class="btn" type="button" data-lang="uk" aria-label="Українська" aria-pressed="false">UK</button><button class="btn" type="button" data-lang="en" aria-label="English" aria-pressed="false">EN</button></div><button type="button" class="btn" id="demo-menu" aria-label="Личный список" aria-controls="demo-list" aria-expanded="false">☰</button></div>
+</div>
+<div id="demo-list" hidden></div>
+<form id="demo-form">
+<label id="demo-label" for="demo-query">Введите глагол или перевод</label>
+<input id="demo-query" dir="auto" maxlength="120" required aria-describedby="demo-remaining">
+<div class="demo-controls">
+<button class="btn" type="submit" id="demo-ai">AI</button>
+<button class="btn" type="button" id="demo-open" aria-label="Открыть таблицу" disabled>+</button>
+<button class="btn" type="button" id="demo-clear" aria-label="Очистить ввод">−</button>
+</div>
+</form>
+<p id="demo-remaining" aria-live="polite"></p>
+<p id="demo-status" aria-live="polite"></p>
+<p id="demo-limit" hidden>Бесплатные поиски закончились. Оплатите доступ, и вы сможете добавить в Личный список неограниченное количество глаголов.</p>
+<div id="demo-verb" hidden></div>
+</section>
+<section class="help-guide" id="help-guide" aria-labelledby="guide-title">
+<h3 id="guide-title">Как пользоваться сайтом</h3>
+<div id="guide-paragraphs"></div>
+</section>
+<p class="access-price" id="access-price"></p>
+<div class="actions"><a class="btn primary" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?v=20261204-paste-fix">Перейти к спряжению глаголов</a></div>
+</section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">© <span id="year"></span> <span id="footer-brand">Изучаем иврит</span></div></footer><script>
+const byId = id => document.getElementById(id);
+const locales = {
+  ru: {
+    labels: ['Спряжение глаголов','Изучаем иврит','Вход','Регистрация','Выход','Попробовать бесплатно','Введите глагол или перевод','Перейти к спряжению глаголов','писать','Он пишет','Я писал','Я буду писать','Пиши','Пример','Я пишу письмо.','Корень и биньян','корень глагола, биньян Пааль.','Прослушать','Место для рекламы','Здесь можно будет разместить рекламный баннер или рекламный код.'],
+    help: [
+      'Откройте «Спряжение глаголов». Введите глагол на иврите с огласовками или без них либо его перевод в любой форме. Например: לכתוב, כתבתי, «писать», «пишет». Нажмите AI. Если таблица не открылась сразу, дождитесь, пока индикатор перестанет работать. Это может занять до минуты. Затем нажмите «+», если таблица ещё не открылась.',
+      'В таблице показаны глагольные формы с огласовками и переводом. Нажмите на форму, чтобы прослушать её.',
+      'Когда новая таблица открывается, она автоматически сохраняется в вашем личном хранилище. Чтобы открыть её снова, нажмите ☰ и выберите глагол в Личном списке. Чтобы удалить таблицу, нажмите «−» справа от записи.',
+      'В разделе «Примеры» выберите глагол из Личного списка, чтобы увидеть его в предложениях. В разделе «Корни иврита» выберите глагол из того же списка, чтобы увидеть его корень и связанные биньяны. Нажмите на глагол в списке биньянов, чтобы открыть таблицу спряжения.'
+    ],
+    demo: ['Осталось бесплатных поисков:','Бесплатные поиски закончились. Оплатите доступ, и вы сможете добавить в Личный список неограниченное количество глаголов.','Таблица готова. Нажмите «+».','','Справка по работе с сайтом','Открыть таблицу','Очистить ввод','Регистрация и вход пока не подключены.']
+  },
+  uk: {
+    labels: ['Відмінювання дієслів','Вивчаємо іврит','Вхід','Реєстрація','Вихід','Спробувати безкоштовно','Введіть дієслово або переклад','Перейти до відмінювання дієслів','писати','Він пише','Я писав','Я буду писати','Пиши','Приклад','Я пишу листа.','Корінь і біньян','корінь дієслова, біньян Пааль.','Прослухати','Місце для реклами','Тут можна буде розмістити рекламний банер або рекламний код.'],
+    help: [
+      'Відкрийте «Відмінювання дієслів». Введіть дієслово івритом із нікудом або без нього чи його переклад у будь-якій формі, наприклад לכתוב, כתבתי, «писати» або «пише». Натисніть AI. Якщо таблиця не відкрилася одразу, дочекайтеся завершення роботи індикатора. Це може тривати до хвилини. Потім натисніть «+», якщо таблиця ще не відкрилася.',
+      'У таблиці подано дієслівні форми з нікудом і перекладом. Натисніть форму, щоб прослухати її.',
+      'Нові таблиці автоматично додаються до вашого особистого сховища. Натисніть ☰, щоб відкрити Особистий список. Виберіть запис, щоб знову відкрити таблицю, або натисніть «−» праворуч від запису, щоб видалити її зі списку.',
+      'У розділі «Приклади» виберіть дієслово з Особистого списку, щоб побачити його в реченнях. У розділі «Корені івриту» виберіть дієслово зі списку, щоб побачити його корінь і пов’язані біньяни. Натисніть дієслово в списку біньянів, щоб відкрити таблицю.'
+    ],
+    demo: ['Залишилося безкоштовних пошуків:','Безкоштовні пошуки закінчилися. Оплатіть доступ, щоб додавати до Особистого списку необмежену кількість дієслів.','Таблиця готова. Натисніть «+».','','Довідка про сайт','Відкрити таблицю','Очистити поле','Реєстрацію та вхід ще не підключено.']
+  },
+  en: {
+    labels: ['Verb Conjugation','Learn Hebrew','Sign in','Register','Sign out','Try for free','Enter a verb or translation','Go to verb conjugation','to write','He writes','I wrote','I will write','Write','Example','I am writing a letter.','Root and binyan','verb root, Pa’al binyan.','Listen','Advertising space','An ad banner or ad code can be placed here.'],
+    help: [
+      'Open “Verb Conjugation”. Enter a Hebrew verb with or without vowels, or its translation in any form, such as לכתוב, כתבתי, “write”, or “writes”. Press AI. If the table does not open immediately, wait until the indicator finishes. This can take up to one minute. Then press “+” if the table is still closed.',
+      'The table shows verb forms with vowel marks, translations, and audio. Select a form to hear it.',
+      'New tables are automatically saved to your personal storage. Press ☰ to open your Personal List. Select an entry to reopen the table or press “−” beside it to remove it.',
+      'In “Examples”, select a verb from your Personal List to see it in sentences. In “Hebrew Roots”, select a verb to see its root and related binyanim. Select a verb in the binyan list to open its conjugation table.'
+    ],
+    demo: ['Free searches remaining:','Your free searches have ended. Pay for access to add unlimited verbs to your Personal List.','The table is ready. Press “+”.','','Site help','Open table','Clear input','Registration and sign-in are not connected yet.']
+  }
+};
+const ids = ['page-title','brand-title','login','register','logout','demo-title','demo-label','verbs'];
+const sections = {
+  ru: ['Спряжение глаголов','Примеры','Корни иврита','Сначала откройте таблицу спряжения.','Загружаем…','Не удалось получить данные. Попробуйте ещё раз.','Прослушать',['Настоящее время','Прошедшее время','Будущее время','Повелительное наклонение']],
+  uk: ['Відмінювання дієслів','Приклади','Корені івриту','Спочатку відкрийте таблицю відмінювання.','Завантажуємо…','Не вдалося отримати дані. Спробуйте ще раз.','Прослухати',['Теперішній час','Минулий час','Майбутній час','Наказовий спосіб']],
+  en: ['Verb conjugation','Examples','Hebrew roots','Open a conjugation table first.','Loading…','Could not load the data. Try again.','Listen',['Present','Past','Future','Imperative']]
+};
+const sectionNames = ['verbs','examples','roots'];
+const sectionButtons = [...document.querySelectorAll('[data-section]')];
+const generationUrl = 'https://hebrewverbs-api.duckdns.org/api/academy-test/generate';
+const query = byId('demo-query');
+const result = byId('demo-verb');
+const openTable = byId('demo-open');
+const search = byId('demo-ai');
+const guide = byId('help-guide');
+const helpButton = byId('help-toggle');
+const accessPriceIls = 100;
+const accessPriceCopy = {
+  ru: price => 'Бессрочный доступ за ' + price + '. Разовая оплата.',
+  uk: price => 'Безстроковий доступ за ' + price + '. Разова оплата.',
+  en: price => 'Lifetime access for ' + price + '. One-time payment.'
+};
+const searchesKey = 'hebrewverbs-demo-searches';
+let lang = 'ru';
+let used = 0;
+let pending = null;
+let selected = null;
+let section = 'verbs';
+let busy = false;
+let related = {};
+const recent = new Map();
+const demoMenu = byId('demo-menu');
+const demoList = byId('demo-list');
+const listLabels = {
+  ru: ['Личный список демо','Пока нет открытых таблиц.'],
+  uk: ['Особистий список демо','Відкритих таблиць ще немає.'],
+  en: ['Demo personal list','No tables opened yet.']
+};
+let message = null;
+function readCount() {
+  try {
+    const n = Number(localStorage.getItem(searchesKey));
+    if (Number.isInteger(n) && n >= 0) used = Math.max(used, n);
+  } catch {}
+}
+function renderDemo() {
+  const copy = locales[lang].demo;
+  const remaining = Math.max(0, 3 - used);
+  byId('demo-remaining').textContent = copy[0] + ' ' + remaining + ' / 3';
+  byId('demo-limit').textContent = copy[1];
+  byId('demo-limit').hidden = remaining > 0;
+  const labels = sections[lang];
+  byId('demo-status').textContent = busy ? labels[4] : message === null ? '' :
+    typeof message === 'number' ? copy[message] : labels[message];
+  query.hidden = section !== 'verbs';
+  openTable.disabled = busy || section !== 'verbs' || !pending;
+  search.disabled = busy || section !== 'verbs' || remaining === 0;
+  query.disabled = busy || section !== 'verbs' || remaining === 0;
+  demoMenu.disabled = busy;
+  byId('demo-clear').disabled = busy;
+  sectionButtons.forEach((button, index) => {
+    button.textContent = labels[index];
+    button.disabled = busy;
+    button.setAttribute('aria-pressed', String(button.dataset.section === section));
+  });
+}
+function setLanguage(next) {
+  lang = next;
+  document.documentElement.lang = lang;
+  byId('access-price').textContent = accessPriceCopy[lang](accessPriceIls + ' ₪');
+  const copy = locales[lang];
+  ids.forEach((id, i) => { byId(id).textContent = copy.labels[i]; });
+  query.placeholder = copy.labels[6];
+  byId('footer-brand').textContent = copy.labels[1];
+  byId('ad-title').textContent = copy.labels[18];
+  byId('ad-copy').textContent = copy.labels[19];
+  helpButton.setAttribute('aria-label', copy.demo[4]);
+  openTable.setAttribute('aria-label', copy.demo[5]);
+  byId('demo-clear').setAttribute('aria-label', copy.demo[6]);
+  byId('guide-title').textContent = {
+    ru: 'Как пользоваться сайтом', uk: 'Як користуватися сайтом', en: 'How to use the site'
+  }[lang];
+  byId('guide-paragraphs').replaceChildren(...copy.help.map(text => {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = text;
+    return paragraph;
+  }));
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
+  }
+  renderDemo();
+  renderResult();
+  renderList();
+}
+for (const button of document.querySelectorAll('[data-lang]')) {
+  button.addEventListener('click', () => setLanguage(button.dataset.lang));
+}
+helpButton.addEventListener('click', () => {
+  guide.hidden = !guide.hidden;
+  helpButton.setAttribute('aria-expanded', String(!guide.hidden));
+});
+function node(tag, text) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  return element;
+}
+function renderList() {
+  const [title, empty] = listLabels[lang];
+  demoMenu.setAttribute('aria-label', title);
+  demoList.replaceChildren(node('strong', title));
+  if (!recent.size) demoList.append(node('p', empty));
+  for (const data of recent.values()) {
+    const item = node('button', (data.topic[lang] || '') + ' · ' + data.topic.he);
+    item.type = 'button';
+    item.className = 'btn';
+    item.addEventListener('click', () => {
+      if (busy) return;
+      if (selected !== data) related = {};
+      selected = data;
+      setListOpen(false);
+      sectionButtons.find(button => button.dataset.section === section)?.click();
+    });
+    demoList.append(item);
+  }
+}
+function setListOpen(open) {
+  demoList.hidden = !open;
+  demoMenu.setAttribute('aria-expanded', String(open));
+  if (open) renderList();
+}
+demoMenu.addEventListener('click', () => setListOpen(demoList.hidden));
+function addRow(parent, row, prefix = '') {
+  if (!row?.he || row.he === '—') return;
+  const container = node('div');
+  container.className = 'demo-form-row';
+  const translation = node('span', prefix + (row[lang] || ''));
+  const hebrew = node('bdi', row.he);
+  hebrew.className = 'demo-he';
+  hebrew.lang = 'he';
+  hebrew.dir = 'rtl';
+  container.append(translation, hebrew);
+  if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+    const audio = node('button', '🔊');
+    audio.type = 'button';
+    audio.setAttribute('aria-label', sections[lang][6] + ' ' + row.he);
+    audio.addEventListener('click', () => {
+      const speech = new SpeechSynthesisUtterance(row.he);
+      speech.lang = 'he-IL';
+      speechSynthesis.speak(speech);
+    });
+    container.append(audio);
+  }
+  parent.append(container);
+}
+function renderResult() {
+  result.replaceChildren();
+  result.hidden = !selected || (section !== 'verbs' && !related[section]);
+  if (result.hidden) return;
+  if (section === 'verbs') {
+    addRow(result, selected.topic);
+    ['present','past','future','imperative'].forEach((tense, index) => {
+      const rows = selected.forms.filter(row => row.grammar?.tense === tense && row.he !== '—');
+      if (!rows.length) return;
+      result.append(node('h4', sections[lang][7][index]));
+      rows.slice().sort((a,b) => a.grammar.slot - b.grammar.slot).forEach(row => addRow(result, row));
+    });
+  } else if (section === 'examples') {
+    related.examples.forEach(row => addRow(result, row));
+  } else {
+    const root = node('h4', selected.root);
+    root.lang = 'he';
+    result.append(root);
+    related.roots.forEach(row => addRow(result, row, row.grammar?.binyan ? row.grammar.binyan + ' · ' : ''));
+  }
+}
+async function request(section, topic, extra = {}) {
+  const response = await fetch(generationUrl, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      section, topic, level:'beginner',
+      test_namespace: section === 'verbs' ? 'analogtest20261125' : 'test20261124',
+      ...extra
+    })
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+function clearDemo() {
+  pending = null;
+  message = null;
+  renderDemo();
+}
+query.addEventListener('input', clearDemo);
+byId('demo-clear').addEventListener('click', () => {
+  query.value = '';
+  setListOpen(false);
+  selected = null;
+  related = {};
+  clearDemo();
+  renderResult();
+  if (!query.disabled) query.focus();
+});
+byId('demo-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const word = query.value.replace(/[\u0591-\u05c7]/g, '').trim();
+  readCount();
+  if (!word || used >= 3 || busy) return;
+  busy = true;
+  pending = null;
+  message = null;
+  renderDemo();
+  try {
+    const data = await request('verbs', word);
+    if (!data.topic?.he || !Array.isArray(data.forms) || !data.forms.length) throw new Error('Missing forms');
+    used += 1;
+    try { localStorage.setItem(searchesKey, String(used)); } catch {}
+    pending = data;
+    message = 2;
+  } catch {
+    message = '5';
+  } finally {
+    busy = false;
+    renderDemo();
+    if (pending) openTable.focus();
+  }
+});
+openTable.addEventListener('click', () => {
+  if (!pending || busy) return;
+  selected = pending;
+  recent.set([selected.root, selected.binyan, selected.topic.he].join(':'), selected);
+  renderList();
+  related = {};
+  clearDemo();
+  renderResult();
+});
+for (const button of sectionButtons) {
+  button.addEventListener('click', async () => {
+    if (busy) return;
+    section = button.dataset.section;
+    message = section === 'verbs' && pending ? 2 : null;
+    if (section !== 'verbs' && !selected) message = '3';
+    renderDemo();
+    renderResult();
+    if (section === 'verbs' || !selected || related[section]) return;
+    busy = true;
+    renderDemo();
+    try {
+      const data = section === 'examples'
+        ? await request('examples', selected.topic.he)
+        : await request('roots', selected.root, {root:selected.root});
+      const rows = section === 'examples' ? data.sentences : data.entries;
+      if (!Array.isArray(rows) || !rows.length) throw new Error('Missing rows');
+      related[section] = rows;
+    } catch {
+      message = '5';
+    } finally {
+      busy = false;
+      renderDemo();
+      renderResult();
+    }
+  });
+}
+for (const id of ['login','register']) {
+  byId(id).addEventListener('click', () => alert(locales[lang].demo[7]));
+}
+byId('year').textContent = new Date().getFullYear();
+readCount();
+setLanguage('ru');
+</script></body></html>

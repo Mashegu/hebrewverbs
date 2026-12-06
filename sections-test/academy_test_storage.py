@@ -16,7 +16,6 @@ DB_PATH = Path(os.getenv('HEBREWVERBS_TEST_STORAGE_DB', str(ROOT / 'academy_test
 COOKIE = 'hebrewverbs_test_storage'
 TRIAL_COOKIE = 'hebrewverbs_trial'
 TRIAL_ADDITIONS = 3
-TRIAL_DELETIONS = 1
 ORIGIN = 'https://hebrewverbs-api.duckdns.org'
 LANGS = ('he', 'ru', 'uk', 'en')
 
@@ -45,10 +44,10 @@ def session_cookie(request):
 
 
 def trial_remaining(db, user):
-    usage = db.execute('SELECT additions, deletions FROM trial_usage WHERE id=?', (user,)).fetchone()
+    usage = db.execute('SELECT additions FROM trial_usage WHERE id=?', (user,)).fetchone()
     if usage is None:
         return None
-    return {'additions': TRIAL_ADDITIONS - usage[0], 'deletions': TRIAL_DELETIONS - usage[1]}
+    return {'additions': TRIAL_ADDITIONS - usage[0]}
 
 
 def session_id(request):
@@ -140,11 +139,6 @@ def delete_verb(key: str, request: Request):
     with database() as db:
         user = require_session(db, request)
         db.execute('BEGIN IMMEDIATE')
-        remaining = trial_remaining(db, user)
-        if remaining is not None and lookup(db, 'verbs', user, key) is not None:
-            if remaining['deletions'] <= 0:
-                raise HTTPException(409, 'trial_deletions_exhausted')
-            db.execute('UPDATE trial_usage SET deletions=deletions+1 WHERE id=?', (user,))
         owner_and_key = (user, key)
         db.execute('DELETE FROM examples WHERE user_id=? AND verb_key=?', owner_and_key)
         db.execute('DELETE FROM binyanim WHERE user_id=? AND verb_key=?', owner_and_key)

@@ -14,6 +14,9 @@ router = APIRouter(prefix='/api/academy-test/storage')
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.getenv('HEBREWVERBS_TEST_STORAGE_DB', str(ROOT / 'academy_test_storage.sqlite3')))
 COOKIE = 'hebrewverbs_test_storage'
+TRIAL_COOKIE = 'hebrewverbs_trial'
+TRIAL_ADDITIONS = 3
+TRIAL_DELETIONS = 1
 ORIGIN = 'https://hebrewverbs-api.duckdns.org'
 LANGS = ('he', 'ru', 'uk', 'en')
 
@@ -22,6 +25,9 @@ LANGS = ('he', 'ru', 'uk', 'en')
 def database():
     with closing(sqlite3.connect(DB_PATH)) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY)')
+        db.execute('''CREATE TABLE IF NOT EXISTS trial_usage (
+            id TEXT PRIMARY KEY, additions INTEGER NOT NULL DEFAULT 0,
+            deletions INTEGER NOT NULL DEFAULT 0)''')
         for table in ('verbs', 'examples', 'binyanim'):
             db.execute(f'''CREATE TABLE IF NOT EXISTS {table} (
                 user_id TEXT NOT NULL, verb_key TEXT NOT NULL, payload TEXT NOT NULL,
@@ -34,14 +40,26 @@ def same_origin(request):
         raise HTTPException(403, 'Invalid origin')
 
 
+def session_cookie(request):
+    return TRIAL_COOKIE if request.headers.get('x-hebrewverbs-mode') == 'trial' else COOKIE
+
+
+def trial_remaining(db, user):
+    usage = db.execute('SELECT additions, deletions FROM trial_usage WHERE id=?', (user,)).fetchone()
+    if usage is None:
+        return None
+    return {'additions': TRIAL_ADDITIONS - usage[0], 'deletions': TRIAL_DELETIONS - usage[1]}
+
+
 def session_id(request):
-    token = request.cookies.get(COOKIE, '')
+    token = request.cookies.get(session_cookie(request), '')
     return hashlib.sha256(token.encode()).hexdigest() if token else ''
 
 
 def require_session(db, request):
     key = session_id(request)
-    if not key or not db.execute('SELECT 1 FROM sessions WHERE id=?', (key,)).fetchone():
+    table = 'trial_usage' if session_cookie(request) == TRIAL_COOKIE else 'sessions'
+    if not key or not db.execute(f'SELECT 1 FROM {table} WHERE id=?', (key,)).fetchone():
         raise HTTPException(401, 'Session required')
     return key
 
@@ -71,12 +89,14 @@ class Examples(BaseModel):
 @router.post('/session')
 def session(request: Request, response: Response):
     same_origin(request)
+    cookie = session_cookie(request)
+    table = 'trial_usage' if cookie == TRIAL_COOKIE else 'sessions'
     with database() as db:
-        if db.execute('SELECT 1 FROM sessions WHERE id=?', (session_id(request),)).fetchone():
+        if db.execute(f'SELECT 1 FROM {table} WHERE id=?', (session_id(request),)).fetchone():
             return {'ok': True}
         token = secrets.token_urlsafe(32)
-        db.execute('INSERT INTO sessions VALUES(?)', (hashlib.sha256(token.encode()).hexdigest(),))
-    response.set_cookie(COOKIE, token, max_age=31536000, path='/api/academy-test/storage',
+        db.execute(f'INSERT INTO {table}(id) VALUES(?)', (hashlib.sha256(token.encode()).hexdigest(),))
+    response.set_cookie(cookie, token, max_age=31536000, path='/api/academy-test/storage',
                         secure=True, httponly=True, samesite='strict')
     return {'ok': True}
 
@@ -86,7 +106,7 @@ def list_verbs(request: Request):
     with database() as db:
         user = require_session(db, request)
         rows = db.execute('SELECT verb_key,payload FROM verbs WHERE user_id=?', (user,))
-        return {'verbs': {key:json.loads(value) for key,value in rows}}
+        return {'verbs': {key:json.loads(value) for key,value in rows}, 'trial': trial_remaining(db, user)}
 
 
 @router.put('/verbs')
@@ -104,19 +124,32 @@ def put_verb(item: PersonalVerb, request: Request):
             raise HTTPException(422, 'Incomplete conjugation')
     with database() as db:
         user = require_session(db, request)
+        db.execute('BEGIN IMMEDIATE')
+        remaining = trial_remaining(db, user)
+        if remaining is not None and lookup(db, 'verbs', user, item.key) is None:
+            if remaining['additions'] <= 0:
+                raise HTTPException(409, 'trial_additions_exhausted')
+            db.execute('UPDATE trial_usage SET additions=additions+1 WHERE id=?', (user,))
         store(db, 'verbs', user, item.key, item.record)
-    return {'ok': True}
+        return {'ok': True, 'trial': trial_remaining(db, user)}
 
 
 @router.delete('/verbs/{key}')
 def delete_verb(key: str, request: Request):
     same_origin(request)
     with database() as db:
-        owner_and_key = (require_session(db, request), key)
+        user = require_session(db, request)
+        db.execute('BEGIN IMMEDIATE')
+        remaining = trial_remaining(db, user)
+        if remaining is not None and lookup(db, 'verbs', user, key) is not None:
+            if remaining['deletions'] <= 0:
+                raise HTTPException(409, 'trial_deletions_exhausted')
+            db.execute('UPDATE trial_usage SET deletions=deletions+1 WHERE id=?', (user,))
+        owner_and_key = (user, key)
         db.execute('DELETE FROM examples WHERE user_id=? AND verb_key=?', owner_and_key)
         db.execute('DELETE FROM binyanim WHERE user_id=? AND verb_key=?', owner_and_key)
         db.execute('DELETE FROM verbs WHERE user_id=? AND verb_key=?', owner_and_key)
-    return {'ok': True}
+        return {'ok': True, 'trial': trial_remaining(db, user)}
 
 
 @router.get('/verbs/{key}/examples')

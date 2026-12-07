@@ -3,6 +3,8 @@ import hashlib
 import json
 import os
 import secrets
+import re
+import time
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -252,3 +254,114 @@ def academy_lookup(topic: str, binyan: str | None=None, root: str | None=None):
         result[tense] = [{'he':rows[i][0], 'ru':'—', 'uk':'—', 'en':'—'} for i in slots]
     base = ':'.join((r['root'],r['binyan_api'],_pointed(he))) if passive else he
     return {'record': {'base':base,'data':result,'aliases':[]}}
+
+
+ACCOUNT_COOKIE = 'hebrewverbs_account'
+ACCOUNT_SESSION_SECONDS = 30 * 24 * 60 * 60
+
+
+@contextmanager
+def account_database():
+    with database() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS accounts (
+            id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt BLOB NOT NULL,
+            password_hash BLOB NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS account_sessions (
+            token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL, expires INTEGER NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS account_attempts (
+            scope TEXT PRIMARY KEY, bucket INTEGER NOT NULL, attempts INTEGER NOT NULL)""")
+        yield db
+
+
+class AccountCredentials(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+def account_email(value):
+    email = value.strip().lower()
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+        raise HTTPException(422, 'invalid_email')
+    return email
+
+
+def account_password(value, salt):
+    return hashlib.pbkdf2_hmac('sha256', value.encode(), salt, 600_000)
+
+
+def limit_account_attempts(email):
+    bucket = int(time.time()) // 900
+    with account_database() as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('DELETE FROM account_attempts WHERE bucket < ?', (bucket,))
+        for scope, maximum in ((email, 10), ('*', 120)):
+            count = db.execute('SELECT attempts FROM account_attempts WHERE scope=?', (scope,)).fetchone()
+            if count and count[0] >= maximum:
+                raise HTTPException(429, 'retry_later')
+            db.execute("""INSERT INTO account_attempts VALUES(?,?,1)
+                ON CONFLICT(scope) DO UPDATE SET attempts=attempts+1""", (scope, bucket))
+
+
+def start_account_session(db, response, account_id):
+    token = secrets.token_urlsafe(32)
+    now = int(time.time())
+    db.execute('DELETE FROM account_sessions WHERE expires<=?', (now,))
+    db.execute('INSERT INTO account_sessions VALUES(?,?,?)',
+               (hashlib.sha256(token.encode()).hexdigest(), account_id, now + ACCOUNT_SESSION_SECONDS))
+    response.set_cookie(ACCOUNT_COOKIE, token, max_age=ACCOUNT_SESSION_SECONDS,
+                        path=router.prefix + '/account', secure=True, httponly=True, samesite='lax')
+
+
+def account_token(request):
+    return hashlib.sha256(request.cookies.get(ACCOUNT_COOKIE, '').encode()).hexdigest()
+
+
+@router.post('/account/register', status_code=201)
+def register_account(credentials: AccountCredentials, request: Request, response: Response):
+    same_origin(request)
+    email = account_email(credentials.email)
+    if len(credentials.password) < 12:
+        raise HTTPException(422, 'short_password')
+    limit_account_attempts(email)
+    salt = secrets.token_bytes(16)
+    digest = account_password(credentials.password, salt)
+    with account_database() as db:
+        account = db.execute('INSERT OR IGNORE INTO accounts(email,salt,password_hash) VALUES(?,?,?)',
+                             (email, salt, digest))
+        if not account.rowcount:
+            raise HTTPException(409, 'account_exists')
+        start_account_session(db, response, account.lastrowid)
+    return {'email': email}
+
+
+@router.post('/account/login')
+def login_account(credentials: AccountCredentials, request: Request, response: Response):
+    same_origin(request)
+    email = account_email(credentials.email)
+    limit_account_attempts(email)
+    with account_database() as db:
+        account = db.execute('SELECT id,salt,password_hash FROM accounts WHERE email=?', (email,)).fetchone()
+        digest = account_password(credentials.password, account[1] if account else bytes(16))
+        if not account or not secrets.compare_digest(digest, account[2]):
+            raise HTTPException(401, 'invalid_credentials')
+        start_account_session(db, response, account[0])
+    return {'email': email}
+
+
+@router.get('/account/session')
+def read_account(request: Request, response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    with account_database() as db:
+        row = db.execute("""SELECT accounts.email FROM account_sessions
+            JOIN accounts ON accounts.id=account_sessions.account_id
+            WHERE token_hash=? AND expires>?""", (account_token(request), int(time.time()))).fetchone()
+        return {'email': row[0] if row else None}
+
+
+@router.post('/account/logout')
+def logout_account(request: Request, response: Response):
+    same_origin(request)
+    with account_database() as db:
+        db.execute('DELETE FROM account_sessions WHERE token_hash=?', (account_token(request),))
+    response.delete_cookie(ACCOUNT_COOKIE, path=router.prefix + '/account', secure=True, httponly=True, samesite='lax')
+    return {'ok': True}

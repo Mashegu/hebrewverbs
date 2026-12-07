@@ -1,5 +1,9 @@
 """Personal storage for the test site and a read-only academic lookup."""
 import hashlib
+import hmac
+import smtplib
+import ssl
+from email.message import EmailMessage
 import json
 import os
 import secrets
@@ -256,7 +260,9 @@ def academy_lookup(topic: str, binyan: str | None=None, root: str | None=None):
     return {'record': {'base':base,'data':result,'aliases':[]}}
 
 
-ACCOUNT_COOKIE = 'hebrewverbs_account'
+ACCOUNT_COOKIE = 'hebrewverbs_email_account'
+ACCOUNT_CODE_SECONDS = 600
+ACCOUNT_CODE_ATTEMPTS = 5
 ACCOUNT_SESSION_SECONDS = 30 * 24 * 60 * 60
 
 
@@ -270,12 +276,25 @@ def account_database():
             token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL, expires INTEGER NOT NULL)""")
         db.execute("""CREATE TABLE IF NOT EXISTS account_attempts (
             scope TEXT PRIMARY KEY, bucket INTEGER NOT NULL, attempts INTEGER NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS account_profiles (
+            account_id INTEGER PRIMARY KEY, name TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS account_codes (
+            id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, digest TEXT NOT NULL,
+            expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS account_payments (
+            account_id INTEGER PRIMARY KEY, confirmed_at INTEGER NOT NULL)""")
         yield db
 
 
-class AccountCredentials(BaseModel):
+class CodeRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=1, max_length=128)
+    name: str = Field(default='', max_length=80)
+    lang: str = Field(default='ru', max_length=2)
+
+
+class CodeConfirmation(BaseModel):
+    challenge: str = Field(pattern=r'^[A-Za-z0-9_-]{32}$')
+    code: str = Field(pattern=r'^[0-9]{6}$')
 
 
 def account_email(value):
@@ -285,16 +304,12 @@ def account_email(value):
     return email
 
 
-def account_password(value, salt):
-    return hashlib.pbkdf2_hmac('sha256', value.encode(), salt, 600_000)
-
-
 def limit_account_attempts(email):
     bucket = int(time.time()) // 900
     with account_database() as db:
         db.execute('BEGIN IMMEDIATE')
         db.execute('DELETE FROM account_attempts WHERE bucket < ?', (bucket,))
-        for scope, maximum in ((email, 10), ('*', 120)):
+        for scope, maximum in ((email, 3), ('*', 120)):
             count = db.execute('SELECT attempts FROM account_attempts WHERE scope=?', (scope,)).fetchone()
             if count and count[0] >= maximum:
                 raise HTTPException(429, 'retry_later')
@@ -316,46 +331,138 @@ def account_token(request):
     return hashlib.sha256(request.cookies.get(ACCOUNT_COOKIE, '').encode()).hexdigest()
 
 
-@router.post('/account/register', status_code=201)
-def register_account(credentials: AccountCredentials, request: Request, response: Response):
-    same_origin(request)
-    email = account_email(credentials.email)
-    if len(credentials.password) < 12:
-        raise HTTPException(422, 'short_password')
-    limit_account_attempts(email)
-    salt = secrets.token_bytes(16)
-    digest = account_password(credentials.password, salt)
-    with account_database() as db:
-        account = db.execute('INSERT OR IGNORE INTO accounts(email,salt,password_hash) VALUES(?,?,?)',
-                             (email, salt, digest))
-        if not account.rowcount:
-            raise HTTPException(409, 'account_exists')
-        start_account_session(db, response, account.lastrowid)
-    return {'email': email}
+def account_mail_settings():
+    names = ('SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM', 'CODE_SECRET')
+    values = {name: os.getenv('HEBREWVERBS_' + name, '') for name in names}
+    if not all(values.values()) or len(values['CODE_SECRET']) < 32:
+        raise HTTPException(503, 'email_unavailable')
+    return values
 
 
-@router.post('/account/login')
-def login_account(credentials: AccountCredentials, request: Request, response: Response):
+def code_digest(settings, challenge, code):
+    return hmac.new(settings['CODE_SECRET'].encode(), f'{challenge}:{code}'.encode(), hashlib.sha256).hexdigest()
+
+
+def send_account_code(settings, recipient, code, lang):
+    subject, body = {
+        'ru': ('Код входа в «Изучаем иврит»', 'Код: {}. Он действует 10 минут.'),
+        'uk': ('Код входу до «Вивчаємо іврит»', 'Код: {}. Він діє 10 хвилин.'),
+        'en': ('Learn Hebrew sign-in code', 'Your code is {}. It expires in 10 minutes.'),
+    }.get(lang, ('Learn Hebrew sign-in code', 'Your code is {}. It expires in 10 minutes.'))
+    message = EmailMessage()
+    message['Subject'] = subject
+    message['From'] = settings['SMTP_FROM']
+    message['To'] = recipient
+    message.set_content(body.format(code))
+    port = int(os.getenv('HEBREWVERBS_SMTP_PORT', '465'))
+    tls = ssl.create_default_context()
+    if port == 465:
+        connection = smtplib.SMTP_SSL(settings['SMTP_HOST'], port, timeout=10, context=tls)
+    else:
+        connection = smtplib.SMTP(settings['SMTP_HOST'], port, timeout=10)
+    with connection as smtp:
+        if port != 465:
+            smtp.starttls(context=tls)
+        smtp.login(settings['SMTP_USERNAME'], settings['SMTP_PASSWORD'])
+        smtp.send_message(message)
+
+
+@router.post('/account/code')
+def request_account_code(data: CodeRequest, request: Request):
     same_origin(request)
-    email = account_email(credentials.email)
+    email = account_email(data.email)
+    name = ' '.join(data.name.split())
+    if data.name and not name:
+        raise HTTPException(422, 'invalid_name')
+    settings = account_mail_settings()
     limit_account_attempts(email)
+    challenge = secrets.token_urlsafe(24)
+    code = f'{secrets.randbelow(1_000_000):06}'
     with account_database() as db:
-        account = db.execute('SELECT id,salt,password_hash FROM accounts WHERE email=?', (email,)).fetchone()
-        digest = account_password(credentials.password, account[1] if account else bytes(16))
-        if not account or not secrets.compare_digest(digest, account[2]):
-            raise HTTPException(401, 'invalid_credentials')
-        start_account_session(db, response, account[0])
-    return {'email': email}
+        db.execute('BEGIN IMMEDIATE')
+        known = db.execute('SELECT 1 FROM accounts WHERE email=?', (email,)).fetchone()
+        if not known and not name:
+            return {'challenge': challenge}
+        now = int(time.time())
+        db.execute('DELETE FROM account_codes WHERE expires<=? OR email=?', (now, email))
+        db.execute('INSERT INTO account_codes(id,email,name,digest,expires) VALUES(?,?,?,?,?)',
+                   (challenge, email, name, code_digest(settings, challenge, code), now + ACCOUNT_CODE_SECONDS))
+    try:
+        send_account_code(settings, email, code, data.lang)
+    except (OSError, smtplib.SMTPException, ValueError):
+        with account_database() as db:
+            db.execute('DELETE FROM account_codes WHERE id=?', (challenge,))
+        raise HTTPException(503, 'email_unavailable') from None
+    return {'challenge': challenge}
+
+
+@router.post('/account/confirm')
+def confirm_account(data: CodeConfirmation, request: Request, response: Response):
+    same_origin(request)
+    settings = account_mail_settings()
+    with account_database() as db:
+        db.execute('BEGIN IMMEDIATE')
+        row = db.execute('SELECT email,name,digest,expires,attempts FROM account_codes WHERE id=?',
+                         (data.challenge,)).fetchone()
+        if row is None or row[3] <= int(time.time()) or row[4] >= ACCOUNT_CODE_ATTEMPTS:
+            raise HTTPException(401, 'invalid_code')
+        email, name, digest, _, _ = row
+        if not secrets.compare_digest(digest, code_digest(settings, data.challenge, data.code)):
+            db.execute('UPDATE account_codes SET attempts=attempts+1 WHERE id=?', (data.challenge,))
+            db.commit()
+            raise HTTPException(401, 'invalid_code')
+        db.execute('DELETE FROM account_codes WHERE id=?', (data.challenge,))
+        db.execute('INSERT OR IGNORE INTO accounts(email,salt,password_hash) VALUES(?,?,?)',
+                   (email, b'', b''))
+        account_id = db.execute('SELECT id FROM accounts WHERE email=?', (email,)).fetchone()[0]
+        if name:
+            db.execute('INSERT OR IGNORE INTO account_profiles VALUES(?,?)', (account_id, name))
+        profile = db.execute('SELECT name FROM account_profiles WHERE account_id=?', (account_id,)).fetchone()
+        db.execute('DELETE FROM account_sessions WHERE token_hash=?', (account_token(request),))
+        start_account_session(db, response, account_id)
+        return {'email': email, 'name': profile[0] if profile else '', 'admin': is_account_admin(email)}
+
+
+def active_account(db, request):
+    return db.execute("""SELECT accounts.email, COALESCE(account_profiles.name, '') FROM account_sessions
+        JOIN accounts ON accounts.id=account_sessions.account_id
+        LEFT JOIN account_profiles ON account_profiles.account_id=accounts.id
+        WHERE token_hash=? AND expires>?""", (account_token(request), int(time.time()))).fetchone()
+
+
+def is_account_admin(email):
+    owner = os.getenv('HEBREWVERBS_ADMIN_EMAIL', '').strip().lower()
+    return bool(owner and owner == email)
 
 
 @router.get('/account/session')
 def read_account(request: Request, response: Response):
     response.headers['Cache-Control'] = 'no-store'
     with account_database() as db:
-        row = db.execute("""SELECT accounts.email FROM account_sessions
-            JOIN accounts ON accounts.id=account_sessions.account_id
-            WHERE token_hash=? AND expires>?""", (account_token(request), int(time.time()))).fetchone()
-        return {'email': row[0] if row else None}
+        row = active_account(db, request)
+        return {'email': row[0], 'name': row[1], 'admin': is_account_admin(row[0])} if row else {'email': None}
+
+
+@router.get('/account/admin/users')
+def account_admin_users(request: Request, response: Response, before: int | None = None):
+    response.headers['Cache-Control'] = 'no-store'
+    with account_database() as db:
+        administrator = active_account(db, request)
+        if administrator is None:
+            raise HTTPException(401, 'sign_in_required', headers={'Cache-Control': 'no-store'})
+        if not is_account_admin(administrator[0]):
+            raise HTTPException(403, 'admin_required', headers={'Cache-Control': 'no-store'})
+        rows = db.execute("""SELECT accounts.id, account_profiles.name, accounts.email,
+            account_payments.confirmed_at IS NOT NULL
+            FROM account_profiles
+            JOIN accounts ON accounts.id=account_profiles.account_id
+            LEFT JOIN account_payments ON account_payments.account_id=accounts.id
+            WHERE (? IS NULL OR accounts.id < ?)
+            ORDER BY accounts.id DESC LIMIT 101""", (before, before)).fetchall()
+    return {
+        'users': [{'name': name, 'email': email, 'paid': bool(paid)} for _, name, email, paid in rows[:100]],
+        'next': rows[99][0] if len(rows) > 100 else None,
+    }
 
 
 @router.post('/account/logout')

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Регистрация — Изучаем иврит</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:22px}
+h1{margin:12px 0;font-size:1.55rem}
+form{display:grid;gap:8px}
+input,button{font:inherit;border-radius:8px;padding:9px 12px}
+input{width:100%;border:1px solid #8899af;margin-bottom:6px}
+button{border:1px solid #215cc5;background:#215cc5;color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+a,.secondary{color:#174797}
+.secondary{background:transparent;border:0;padding:8px 0;text-align:start}
+:focus-visible{outline:2px solid #215cc5;outline-offset:2px}
+#status:empty{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a id="home" href="https://mashegu.github.io/hebrewverbs/sections-test/index-verbs.html">На главную</a>
+<h1 id="heading">Регистрация</h1>
+<form id="form">
+<label for="email" id="email-label">Электронная почта</label>
+<input id="email" name="email" type="email" dir="ltr" autocomplete="username" maxlength="254" required>
+<label for="password" id="password-label">Пароль</label>
+<input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<button id="submit" type="submit">Создать аккаунт</button>
+</form>
+<button class="secondary" id="toggle" type="button">Уже есть аккаунт? Войти</button>
+<p id="status" role="status"></p>
+<section id="account" hidden><p id="identity"></p><button id="logout" type="button">Выйти</button></section>
+</main>
+<script>
+const strings = {
+  ru: {
+    home:'На главную', register:'Регистрация', login:'Вход', email:'Электронная почта', password:'Пароль',
+    create:'Создать аккаунт', enter:'Войти', switchLogin:'Уже есть аккаунт? Войти', switchRegister:'Создать аккаунт',
+    account:'Ваш аккаунт', logout:'Выйти', account_exists:'Аккаунт с этой почтой уже есть. Войдите.',
+    invalid_credentials:'Проверьте почту и пароль.', retry_later:'Слишком много попыток. Попробуйте позже.',
+    invalid_email:'Проверьте адрес электронной почты.', short_password:'Пароль должен содержать не меньше 12 символов.',
+    error:'Не удалось связаться с сервером. Попробуйте ещё раз.'
+  },
+  uk: {
+    home:'На головну', register:'Реєстрація', login:'Вхід', email:'Електронна пошта', password:'Пароль',
+    create:'Створити обліковий запис', enter:'Увійти', switchLogin:'Уже є обліковий запис? Увійти', switchRegister:'Створити обліковий запис',
+    account:'Ваш обліковий запис', logout:'Вийти', account_exists:'Обліковий запис із цією поштою вже є. Увійдіть.',
+    invalid_credentials:'Перевірте пошту й пароль.', retry_later:'Забагато спроб. Спробуйте пізніше.',
+    invalid_email:'Перевірте адресу електронної пошти.', short_password:'Пароль має містити щонайменше 12 символів.',
+    error:'Не вдалося з’єднатися із сервером. Спробуйте ще раз.'
+  },
+  en: {
+    home:'Home', register:'Registration', login:'Sign in', email:'Email', password:'Password',
+    create:'Create account', enter:'Sign in', switchLogin:'Already have an account? Sign in', switchRegister:'Create account',
+    account:'Your account', logout:'Sign out', account_exists:'An account already exists for this email. Sign in.',
+    invalid_credentials:'Check your email and password.', retry_later:'Too many attempts. Try again later.',
+    invalid_email:'Check your email address.', short_password:'Use at least 12 characters for your password.',
+    error:'Could not reach the server. Try again.'
+  }
+};
+const lang = new URLSearchParams(location.search).get('lang');
+const copy = Object.hasOwn(strings, lang) ? strings[lang] : strings.ru;
+document.documentElement.lang = Object.hasOwn(strings, lang) ? lang : 'ru';
+const el = id => document.getElementById(id);
+const api = '/api/academy-test/storage/account/';
+let mode = 'register';
+function render(email = null) {
+  const signedIn = Boolean(email);
+  el('heading').textContent = signedIn ? copy.account : copy[mode];
+  document.title = el('heading').textContent;
+  el('account').hidden = !signedIn;
+  el('identity').textContent = email || '';
+  el('form').hidden = el('toggle').hidden = signedIn;
+  el('submit').textContent = mode === 'register' ? copy.create : copy.enter;
+  el('toggle').textContent = mode === 'register' ? copy.switchLogin : copy.switchRegister;
+  el('password').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+  el('password').minLength = mode === 'register' ? 12 : 1;
+}
+async function accountRequest(path, options) {
+  const response = await fetch(api + path, options);
+  const data = await response.json();
+  if (!response.ok) throw Error(Object.hasOwn(copy, data.detail) ? copy[data.detail] : copy.error);
+  return data;
+}
+el('home').textContent = copy.home;
+el('email-label').textContent = copy.email;
+el('password-label').textContent = copy.password;
+el('logout').textContent = copy.logout;
+el('toggle').addEventListener('click', () => {
+  mode = mode === 'register' ? 'login' : 'register';
+  el('status').textContent = '';
+  el('password').value = '';
+  render();
+  el('email').focus();
+});
+el('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  el('submit').disabled = el('toggle').disabled = true;
+  el('status').textContent = '';
+  try {
+    const data = await accountRequest(mode, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:el('email').value,password:el('password').value})
+    });
+    el('form').reset();
+    render(data.email);
+  } catch (error) {
+    el('status').textContent = error.message === copy.error || Object.values(copy).includes(error.message) ? error.message : copy.error;
+  } finally {
+    el('submit').disabled = el('toggle').disabled = false;
+  }
+});
+el('logout').addEventListener('click', async () => {
+  el('logout').disabled = true;
+  el('status').textContent = '';
+  try {
+    await accountRequest('logout', {method:'POST'});
+    mode = 'login';
+    render();
+  } catch {
+    el('status').textContent = copy.error;
+  } finally {
+    el('logout').disabled = false;
+  }
+});
+render();
+accountRequest('session').then(data => {
+  if (data.email) render(data.email);
+}).catch(() => { el('status').textContent = copy.error; });
+</script>
+</body>
+</html>

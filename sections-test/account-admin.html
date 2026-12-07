@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Список пользователей — Изучаем иврит</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:clamp(12px,4vw,24px)}
+h1{font-size:1.55rem;margin:12px 0}
+a{color:#174797}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:start}
+th,td{padding:8px;border-bottom:1px solid #dfe5ee;text-align:start}
+td{overflow-wrap:anywhere}
+.status{white-space:nowrap;font-weight:600}
+.registered{color:#174db1}
+.paid{color:#b42318}
+button{margin-top:12px;padding:8px 12px;font:inherit;border:1px solid #215cc5;border-radius:8px;background:#fff;color:#174797;cursor:pointer}
+:focus-visible{outline:2px solid #215cc5;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/account.html">Мой аккаунт</a>
+<h1 id="heading">Список пользователей</h1>
+<p id="status" role="status">Загрузка…</p>
+<div class="scroll" id="list" hidden>
+<table aria-labelledby="heading">
+<thead><tr><th scope="col">Имя</th><th scope="col">Электронная почта</th><th scope="col">Статус</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<button id="more" type="button" hidden>Показать ещё</button>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let cursor = null;
+async function loadUsers() {
+  const endpoint = new URL('/api/academy-test/storage/account/admin/users', location.origin);
+  if (cursor !== null) endpoint.searchParams.set('before', cursor);
+  el('more').disabled = true;
+  el('status').textContent = 'Загрузка…';
+  try {
+    const response = await fetch(endpoint, {cache:'no-store'});
+    if (response.status === 401 || response.status === 403) {
+      el('rows').replaceChildren();
+      el('list').hidden = el('more').hidden = true;
+      el('status').textContent = response.status === 401 ? 'Войдите в аккаунт владельца.' : 'Список доступен только владельцу сайта.';
+      return;
+    }
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    for (const user of data.users) {
+      const row = document.createElement('tr');
+      for (const value of [user.name, user.email, user.paid ? '✓ Оплачено' : '✓ Зарегистрирован']) {
+        const cell = row.insertCell();
+        cell.textContent = value;
+      }
+      row.cells[2].className = 'status ' + (user.paid ? 'paid' : 'registered');
+      el('rows').append(row);
+    }
+    cursor = data.next;
+    el('list').hidden = !el('rows').children.length;
+    el('more').hidden = cursor === null;
+    el('status').textContent = el('list').hidden ? 'Пока нет зарегистрированных пользователей.' : '';
+  } catch {
+    el('status').textContent = 'Не удалось загрузить список. Попробуйте ещё раз.';
+    el('more').hidden = false;
+  } finally {
+    el('more').disabled = false;
+  }
+}
+el('more').addEventListener('click', loadUsers);
+void loadUsers();
+</script>
+</body>
+</html>

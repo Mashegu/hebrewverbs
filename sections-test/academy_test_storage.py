@@ -1,9 +1,10 @@
 """Personal storage for the test site and a read-only academic lookup."""
 import hashlib
 import hmac
-import smtplib
-import ssl
+import base64
 from email.message import EmailMessage
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request as HttpRequest, urlopen
 import json
 import os
 import secrets
@@ -13,6 +14,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from dotenv import dotenv_values
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
@@ -283,6 +285,9 @@ def account_database():
             expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)""")
         db.execute("""CREATE TABLE IF NOT EXISTS account_payments (
             account_id INTEGER PRIMARY KEY, confirmed_at INTEGER NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS allpay_test_orders (
+            id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at INTEGER NOT NULL,
+            payment_url TEXT, confirmed_at INTEGER)""")
         yield db
 
 
@@ -332,7 +337,7 @@ def account_token(request):
 
 
 def account_mail_settings():
-    names = ('SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM', 'CODE_SECRET')
+    names = ('GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_FROM', 'CODE_SECRET')
     values = {name: os.getenv('HEBREWVERBS_' + name, '') for name in names}
     if not all(values.values()) or len(values['CODE_SECRET']) < 32:
         raise HTTPException(503, 'email_unavailable')
@@ -351,20 +356,23 @@ def send_account_code(settings, recipient, code, lang):
     }.get(lang, ('Learn Hebrew sign-in code', 'Your code is {}. It expires in 10 minutes.'))
     message = EmailMessage()
     message['Subject'] = subject
-    message['From'] = settings['SMTP_FROM']
+    message['From'] = settings['GMAIL_FROM']
     message['To'] = recipient
     message.set_content(body.format(code))
-    port = int(os.getenv('HEBREWVERBS_SMTP_PORT', '465'))
-    tls = ssl.create_default_context()
-    if port == 465:
-        connection = smtplib.SMTP_SSL(settings['SMTP_HOST'], port, timeout=10, context=tls)
-    else:
-        connection = smtplib.SMTP(settings['SMTP_HOST'], port, timeout=10)
-    with connection as smtp:
-        if port != 465:
-            smtp.starttls(context=tls)
-        smtp.login(settings['SMTP_USERNAME'], settings['SMTP_PASSWORD'])
-        smtp.send_message(message)
+    token_request = HttpRequest('https://oauth2.googleapis.com/token', data=urlencode({
+        'client_id': settings['GMAIL_CLIENT_ID'],
+        'client_secret': settings['GMAIL_CLIENT_SECRET'],
+        'refresh_token': settings['GMAIL_REFRESH_TOKEN'],
+        'grant_type': 'refresh_token',
+    }).encode())
+    with urlopen(token_request, timeout=10) as response:
+        token = json.load(response)['access_token']
+    message_request = HttpRequest('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+                                  data=json.dumps({'raw': base64.urlsafe_b64encode(message.as_bytes()).decode()}).encode(),
+                                  headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
+    with urlopen(message_request, timeout=10) as response:
+        if not json.load(response).get('id'):
+            raise ValueError('Gmail did not confirm message submission')
 
 
 @router.post('/account/code')
@@ -389,7 +397,7 @@ def request_account_code(data: CodeRequest, request: Request):
                    (challenge, email, name, code_digest(settings, challenge, code), now + ACCOUNT_CODE_SECONDS))
     try:
         send_account_code(settings, email, code, data.lang)
-    except (OSError, smtplib.SMTPException, ValueError):
+    except (OSError, ValueError, KeyError, TypeError):
         with account_database() as db:
             db.execute('DELETE FROM account_codes WHERE id=?', (challenge,))
         raise HTTPException(503, 'email_unavailable') from None
@@ -472,3 +480,122 @@ def logout_account(request: Request, response: Response):
         db.execute('DELETE FROM account_sessions WHERE token_hash=?', (account_token(request),))
     response.delete_cookie(ACCOUNT_COOKIE, path=router.prefix + '/account', secure=True, httponly=True, samesite='lax')
     return {'ok': True}
+
+
+ALLPAY_TEST_AMOUNT = 100
+ALLPAY_TEST_SETTINGS = ROOT / '.allpay-test.env'
+
+
+def allpay_test_settings():
+    settings = dotenv_values(ALLPAY_TEST_SETTINGS, interpolate=False)
+    login, key = settings.get('ALLPAY_API_LOGIN'), settings.get('ALLPAY_API_KEY')
+    if settings.get('ALLPAY_TEST_MODE') != '1' or not login or not key:
+        raise HTTPException(503, 'allpay_unavailable')
+    return login, key
+
+
+def allpay_signature(payload, key):
+    def parts(value):
+        if value is None or value == '':
+            return []
+        if isinstance(value, dict):
+            return [part for field in sorted(value) for part in parts(value[field])]
+        if isinstance(value, list):
+            return [part for item in value for part in parts(item)]
+        if isinstance(value, bool) or isinstance(value, float) and value.is_integer():
+            return [str(int(value))]
+        return [str(value)]
+
+    values = parts({field: value for field, value in payload.items() if field != 'sign'})
+    return hashlib.sha256(':'.join([*values, key]).encode()).hexdigest()
+
+
+def allpay_request(method, body, key):
+    payload = {**body, 'sign': allpay_signature(body, key)}
+    request = HttpRequest('https://allpay.to/app/?' + urlencode({'show': method, 'mode': 'api16'}),
+                          data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with urlopen(request, timeout=12) as response:
+            data = json.load(response)
+    except (OSError, ValueError):
+        raise HTTPException(502, 'allpay_unavailable') from None
+    if not isinstance(data, dict) or data.get('error_code'):
+        raise HTTPException(502, 'allpay_unavailable')
+    return data
+
+
+def require_account_admin(db, request):
+    account = active_account(db, request)
+    if account is None:
+        raise HTTPException(401, 'sign_in_required')
+    if not is_account_admin(account[0]):
+        raise HTTPException(403, 'admin_required')
+    return account[0]
+
+
+@router.post('/account/allpay/test')
+def create_allpay_test(request: Request):
+    same_origin(request)
+    now = int(time.time())
+    order_id = 'test-' + secrets.token_hex(16)
+    with account_database() as db:
+        db.execute('BEGIN IMMEDIATE')
+        owner = require_account_admin(db, request)
+        previous = db.execute("""SELECT payment_url, confirmed_at FROM allpay_test_orders
+            WHERE owner=? AND created_at>? ORDER BY created_at DESC LIMIT 1""", (owner, now - 60)).fetchone()
+        if previous and previous[1] is None:
+            if previous[0]:
+                return {'payment_url': previous[0]}
+            raise HTTPException(429, 'retry_later')
+        login, key = allpay_test_settings()
+        db.execute('INSERT INTO allpay_test_orders(id,owner,created_at) VALUES(?,?,?)', (order_id, owner, now))
+    try:
+        if str(allpay_request('checkkeys', {'login': login}, key).get('test_mode')) != '1':
+            raise HTTPException(503, 'allpay_test_required')
+        result = allpay_request('getpayment', {
+            'login': login, 'order_id': order_id, 'test_mode': 1,
+            'items': [{'name': 'Hebrew AI — test payment', 'qty': 1, 'price': ALLPAY_TEST_AMOUNT}],
+            'currency_display': 'ILS', 'currency_payment': 'ILS',
+            'webhook_url': ORIGIN + router.prefix + '/account/allpay/webhook',
+        }, key)
+        payment_url = result.get('payment_url', '')
+        parsed = urlsplit(payment_url) if isinstance(payment_url, str) else urlsplit('')
+        if str(result.get('test_mode')) != '1' or parsed.scheme != 'https' or parsed.netloc != 'allpay.to':
+            raise HTTPException(502, 'allpay_test_required')
+        with account_database() as db:
+            db.execute('UPDATE allpay_test_orders SET payment_url=? WHERE id=?', (payment_url, order_id))
+    except HTTPException:
+        with account_database() as db:
+            db.execute('DELETE FROM allpay_test_orders WHERE id=? AND payment_url IS NULL', (order_id,))
+        raise
+    return {'payment_url': payment_url}
+
+
+@router.post('/account/allpay/webhook')
+def allpay_test_webhook(payload: dict):
+    _, key = allpay_test_settings()
+    sign = payload.get('sign')
+    if not isinstance(sign, str) or not secrets.compare_digest(sign, allpay_signature(payload, key)):
+        raise HTTPException(400, 'invalid_signature')
+    if (payload.get('type') or str(payload.get('status')) != '1' or
+            str(payload.get('test_mode')) != '1' or
+            payload.get('currency_display') != 'ILS' or payload.get('currency_payment') != 'ILS' or
+            payload.get('amount') not in (ALLPAY_TEST_AMOUNT, str(ALLPAY_TEST_AMOUNT), f'{ALLPAY_TEST_AMOUNT:.2f}')):
+        return {'ok': True}
+    order_id = payload.get('order_id')
+    if not isinstance(order_id, str) or not re.fullmatch(r'test-[0-9a-f]{32}', order_id):
+        raise HTTPException(400, 'invalid_order')
+    with account_database() as db:
+        db.execute('UPDATE allpay_test_orders SET confirmed_at=? WHERE id=? AND confirmed_at IS NULL',
+                   (int(time.time()), order_id))
+    return {'ok': True}
+
+
+@router.get('/account/allpay/test')
+def read_allpay_test(request: Request, response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    with account_database() as db:
+        owner = require_account_admin(db, request)
+        row = db.execute("""SELECT confirmed_at FROM allpay_test_orders
+            WHERE owner=? AND payment_url IS NOT NULL ORDER BY created_at DESC LIMIT 1""", (owner,)).fetchone()
+    return {'status': 'none' if row is None else 'confirmed' if row[0] else 'pending'}

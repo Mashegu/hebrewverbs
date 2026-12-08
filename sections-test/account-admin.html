@@ -34,6 +34,12 @@ button{margin-top:12px;padding:8px 12px;font:inherit;border:1px solid #215cc5;bo
 </table>
 </div>
 <button id="more" type="button" hidden>Показать ещё</button>
+<section id="payment-test" hidden>
+<h2>Тест оплаты Allpay</h2>
+<button id="start-test" type="button">Создать тестовую оплату на 100 ₪</button>
+<button id="check-test" type="button">Проверить статус платежа</button>
+<p id="payment-status" role="status"></p>
+</section>
 </main>
 <script>
 const el = id => document.getElementById(id);
@@ -47,12 +53,14 @@ async function loadUsers() {
     const response = await fetch(endpoint, {cache:'no-store'});
     if (response.status === 401 || response.status === 403) {
       el('rows').replaceChildren();
+      el('payment-test').hidden = true;
       el('list').hidden = el('more').hidden = true;
       el('status').textContent = response.status === 401 ? 'Войдите в аккаунт владельца.' : 'Список доступен только владельцу сайта.';
       return;
     }
     if (!response.ok) throw Error();
     const data = await response.json();
+    el('payment-test').hidden = false;
     for (const user of data.users) {
       const row = document.createElement('tr');
       for (const value of [user.name, user.email, user.paid ? '✓ Оплачено' : '✓ Зарегистрирован']) {
@@ -74,6 +82,37 @@ async function loadUsers() {
   }
 }
 el('more').addEventListener('click', loadUsers);
+const paymentEndpoint = '/api/academy-test/storage/account/allpay/test';
+el('start-test').addEventListener('click', async () => {
+  el('start-test').disabled = true;
+  el('payment-status').textContent = 'Создаём тестовую ссылку…';
+  try {
+    const response = await fetch(paymentEndpoint, {method:'POST'});
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    const url = new URL(data.payment_url);
+    if (url.origin !== 'https://allpay.to') throw Error();
+    location.assign(url.href);
+  } catch {
+    el('payment-status').textContent = 'Не удалось создать тестовую ссылку. Проверьте настройки Allpay.';
+  } finally {
+    el('start-test').disabled = false;
+  }
+});
+el('check-test').addEventListener('click', async () => {
+  try {
+    const response = await fetch(paymentEndpoint, {cache:'no-store'});
+    if (!response.ok) throw Error();
+    const {status} = await response.json();
+    el('payment-status').textContent = {
+      none:'Тестовый платёж ещё не создан.',
+      pending:'Ожидаем подтверждение Allpay.',
+      confirmed:'Allpay подтвердил тестовый платёж на 100 ₪.'
+    }[status];
+  } catch {
+    el('payment-status').textContent = 'Не удалось проверить статус платежа.';
+  }
+});
 void loadUsers();
 </script>
 </body>

@@ -1,0 +1,1346 @@
+[
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "לְהַדְפִּיס",
+      "ru": "печатать",
+      "uk": "друкувати",
+      "en": "to print"
+    },
+    "infinitive": {
+      "he": "לְהַדְפִּיס",
+      "ru": "печатать",
+      "uk": "друкувати",
+      "en": "to print"
+    },
+    "forms": [
+      {
+        "he": "מַדְפִּיס",
+        "ru": "печатаю",
+        "uk": "друкую",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיסָה",
+        "ru": "печатаю",
+        "uk": "друкую",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיס",
+        "ru": "печатаешь",
+        "uk": "друкуєш",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיסָה",
+        "ru": "печатаешь",
+        "uk": "друкуєш",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיס",
+        "ru": "печатает",
+        "uk": "друкує",
+        "en": "prints",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיסָה",
+        "ru": "печатает",
+        "uk": "друкує",
+        "en": "prints",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מַדְפִּיסִים",
+        "ru": "печатаем",
+        "uk": "друкуємо",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מַדְפִּיסִים",
+        "ru": "печатаете",
+        "uk": "друкуєте",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מַדְפִּיסוֹת",
+        "ru": "печатаете",
+        "uk": "друкуєте",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מַדְפִּיסִים",
+        "ru": "печатают",
+        "uk": "друкують",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מַדְפִּיסוֹת",
+        "ru": "печатают",
+        "uk": "друкують",
+        "en": "print",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִדְפַּסְתִּי",
+        "ru": "печатал",
+        "uk": "друкував",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִדְפַּסְתָּ",
+        "ru": "печатал",
+        "uk": "друкував",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִדְפַּסְתְּ",
+        "ru": "печатала",
+        "uk": "друкувала",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִדְפִּיס",
+        "ru": "печатал",
+        "uk": "друкував",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִדְפִּיסָה",
+        "ru": "печатала",
+        "uk": "друкувала",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִדְפַּסְנוּ",
+        "ru": "печатали",
+        "uk": "друкували",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִדְפַּסְתֶּם",
+        "ru": "печатали",
+        "uk": "друкували",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִדְפַּסְתֶּן",
+        "ru": "печатали",
+        "uk": "друкували",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִדְפִּיסוּ",
+        "ru": "печатали",
+        "uk": "друкували",
+        "en": "printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אַדְפִּיס",
+        "ru": "буду печатать",
+        "uk": "друкуватиму",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תַּדְפִּיס",
+        "ru": "будешь печатать",
+        "uk": "друкуватимеш",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תַּדְפִּיסִי",
+        "ru": "будешь печатать",
+        "uk": "друкуватимеш",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יַדְפִּיס",
+        "ru": "будет печатать",
+        "uk": "друкуватиме",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תַּדְפִּיס",
+        "ru": "будет печатать",
+        "uk": "друкуватиме",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נַדְפִּיס",
+        "ru": "будем печатать",
+        "uk": "друкуватимемо",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תַּדְפִּיסוּ",
+        "ru": "будете печатать",
+        "uk": "друкуватимете",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תַּדְפֵּסְנָה",
+        "ru": "будете печатать",
+        "uk": "друкуватимете",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יַדְפִּיסוּ",
+        "ru": "будут печатать",
+        "uk": "друкуватимуть",
+        "en": "will print",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הַדְפֵּס",
+        "ru": "печатай",
+        "uk": "друкуй",
+        "en": "print",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הַדְפִּיסִי",
+        "ru": "печатай",
+        "uk": "друкуй",
+        "en": "print",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הַדְפִּיסוּ",
+        "ru": "печатайте",
+        "uk": "друкуйте",
+        "en": "print",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הַדְפֵּסְנָה",
+        "ru": "печатайте",
+        "uk": "друкуйте",
+        "en": "print",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "דפס",
+    "binyan": "hifil"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "הֻדְפַּס",
+      "ru": "быть напечатанным",
+      "uk": "бути надрукованим",
+      "en": "to be printed"
+    },
+    "infinitive": {
+      "he": "—",
+      "ru": "—",
+      "uk": "—",
+      "en": "—"
+    },
+    "forms": [
+      {
+        "he": "מֻדְפָּס",
+        "ru": "напечатан",
+        "uk": "надрукований",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפֶּסֶת",
+        "ru": "напечатана",
+        "uk": "надрукована",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפָּס",
+        "ru": "напечатан",
+        "uk": "надрукований",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפֶּסֶת",
+        "ru": "напечатана",
+        "uk": "надрукована",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפָּס",
+        "ru": "напечатан",
+        "uk": "надрукований",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפֶּסֶת",
+        "ru": "напечатана",
+        "uk": "надрукована",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מֻדְפָּסִים",
+        "ru": "напечатаны",
+        "uk": "надруковані",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מֻדְפָּסִים",
+        "ru": "напечатаны",
+        "uk": "надруковані",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מֻדְפָּסוֹת",
+        "ru": "напечатаны",
+        "uk": "надруковані",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מֻדְפָּסִים",
+        "ru": "напечатаны",
+        "uk": "надруковані",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מֻדְפָּסוֹת",
+        "ru": "напечатаны",
+        "uk": "надруковані",
+        "en": "printed",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְתִּי",
+        "ru": "был напечатан",
+        "uk": "був надрукований",
+        "en": "was printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְתָּ",
+        "ru": "был напечатан",
+        "uk": "був надрукований",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְתְּ",
+        "ru": "была напечатана",
+        "uk": "була надрукована",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הֻדְפַּס",
+        "ru": "был напечатан",
+        "uk": "був надрукований",
+        "en": "was printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הֻדְפְּסָה",
+        "ru": "была напечатана",
+        "uk": "була надрукована",
+        "en": "was printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְנוּ",
+        "ru": "были напечатаны",
+        "uk": "були надруковані",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְתֶּם",
+        "ru": "были напечатаны",
+        "uk": "були надруковані",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הֻדְפַּסְתֶּן",
+        "ru": "были напечатаны",
+        "uk": "були надруковані",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הֻדְפְּסוּ",
+        "ru": "были напечатаны",
+        "uk": "були надруковані",
+        "en": "were printed",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֻדְפַּס",
+        "ru": "буду напечатан",
+        "uk": "буду надрукований",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תֻּדְפַּס",
+        "ru": "будешь напечатан",
+        "uk": "будеш надрукований",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תֻּדְפְּסִי",
+        "ru": "будешь напечатана",
+        "uk": "будеш надрукована",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יֻדְפַּס",
+        "ru": "будет напечатан",
+        "uk": "буде надрукований",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תֻּדְפַּס",
+        "ru": "будет напечатана",
+        "uk": "буде надрукована",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נֻדְפַּס",
+        "ru": "будем напечатаны",
+        "uk": "будемо надруковані",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תֻּדְפְּסוּ",
+        "ru": "будете напечатаны",
+        "uk": "будете надруковані",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תֻּדְפַּסְנָה",
+        "ru": "будете напечатаны",
+        "uk": "будете надруковані",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יֻדְפְּסוּ",
+        "ru": "будут напечатаны",
+        "uk": "будуть надруковані",
+        "en": "will be printed",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "דפס",
+    "binyan": "hufal"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "שֻׁדְרַג",
+      "ru": "быть модернизированным",
+      "uk": "бути модернізованим",
+      "en": "to be upgraded"
+    },
+    "infinitive": {
+      "he": "—",
+      "ru": "—",
+      "uk": "—",
+      "en": "—"
+    },
+    "forms": [
+      {
+        "he": "מְשֻׁדְרָג",
+        "ru": "модернизирован",
+        "uk": "модернізований",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרֶגֶת",
+        "ru": "модернизирована",
+        "uk": "модернізована",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָג",
+        "ru": "модернизирован",
+        "uk": "модернізований",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרֶגֶת",
+        "ru": "модернизирована",
+        "uk": "модернізована",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָג",
+        "ru": "модернизирован",
+        "uk": "модернізований",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרֶגֶת",
+        "ru": "модернизирована",
+        "uk": "модернізована",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָגִים",
+        "ru": "модернизированы",
+        "uk": "модернізовані",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָגִים",
+        "ru": "модернизированы",
+        "uk": "модернізовані",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָגוֹת",
+        "ru": "модернизированы",
+        "uk": "модернізовані",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָגִים",
+        "ru": "модернизированы",
+        "uk": "модернізовані",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְשֻׁדְרָגוֹת",
+        "ru": "модернизированы",
+        "uk": "модернізовані",
+        "en": "upgraded",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְתִּי",
+        "ru": "был модернизирован",
+        "uk": "був модернізований",
+        "en": "was upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְתָּ",
+        "ru": "был модернизирован",
+        "uk": "був модернізований",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְתְּ",
+        "ru": "была модернизирована",
+        "uk": "була модернізована",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "שֻׁדְרַג",
+        "ru": "был модернизирован",
+        "uk": "був модернізований",
+        "en": "was upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "שֻׁדְרְגָה",
+        "ru": "была модернизирована",
+        "uk": "була модернізована",
+        "en": "was upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְנוּ",
+        "ru": "были модернизированы",
+        "uk": "були модернізовані",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְתֶּם",
+        "ru": "были модернизированы",
+        "uk": "були модернізовані",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "שֻׁדְרַגְתֶּן",
+        "ru": "были модернизированы",
+        "uk": "були модернізовані",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "שֻׁדְרְגוּ",
+        "ru": "были модернизированы",
+        "uk": "були модернізовані",
+        "en": "were upgraded",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֲשֻׁדְרַג",
+        "ru": "буду модернизирован",
+        "uk": "буду модернізований",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּשֻׁדְרַג",
+        "ru": "будешь модернизирован",
+        "uk": "будеш модернізований",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּשֻׁדְרְגִי",
+        "ru": "будешь модернизирована",
+        "uk": "будеш модернізована",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יְשֻׁדְרַג",
+        "ru": "будет модернизирован",
+        "uk": "буде модернізований",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּשֻׁדְרַג",
+        "ru": "будет модернизирована",
+        "uk": "буде модернізована",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נְשֻׁדְרַג",
+        "ru": "будем модернизированы",
+        "uk": "будемо модернізовані",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תְּשֻׁדְרְגוּ",
+        "ru": "будете модернизированы",
+        "uk": "будете модернізовані",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תְּשֻׁדְרַגְנָה",
+        "ru": "будете модернизированы",
+        "uk": "будете модернізовані",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יְשֻׁדְרְגוּ",
+        "ru": "будут модернизированы",
+        "uk": "будуть модернізовані",
+        "en": "will be upgraded",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "—",
+        "ru": "—",
+        "uk": "—",
+        "en": "—",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "שדרג",
+    "binyan": "pual"
+  }
+]

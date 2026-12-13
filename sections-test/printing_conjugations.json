@@ -1790,5 +1790,1349 @@
     ],
     "root": "תכנת",
     "binyan": "piel"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "לִרְקֹד",
+      "ru": "танцевать",
+      "uk": "танцювати",
+      "en": "to dance"
+    },
+    "infinitive": {
+      "he": "לִרְקֹד",
+      "ru": "танцевать",
+      "uk": "танцювати",
+      "en": "to dance"
+    },
+    "forms": [
+      {
+        "he": "רוֹקֵד",
+        "ru": "танцую",
+        "uk": "танцюю",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקֶדֶת",
+        "ru": "танцую",
+        "uk": "танцюю",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקֵד",
+        "ru": "танцуешь",
+        "uk": "танцюєш",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקֶדֶת",
+        "ru": "танцуешь",
+        "uk": "танцюєш",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקֵד",
+        "ru": "танцует",
+        "uk": "танцює",
+        "en": "dances",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקֶדֶת",
+        "ru": "танцует",
+        "uk": "танцює",
+        "en": "dances",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רוֹקְדִים",
+        "ru": "танцуем",
+        "uk": "танцюємо",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רוֹקְדִים",
+        "ru": "танцуете",
+        "uk": "танцюєте",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רוֹקְדוֹת",
+        "ru": "танцуете",
+        "uk": "танцюєте",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רוֹקְדִים",
+        "ru": "танцуют",
+        "uk": "танцюють",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רוֹקְדוֹת",
+        "ru": "танцуют",
+        "uk": "танцюють",
+        "en": "dance",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רָקַדְתִּי",
+        "ru": "танцевал",
+        "uk": "танцював",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רָקַדְתָּ",
+        "ru": "танцевал",
+        "uk": "танцював",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רָקַדְתְּ",
+        "ru": "танцевала",
+        "uk": "танцювала",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רָקַד",
+        "ru": "танцевал",
+        "uk": "танцював",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רָקְדָה",
+        "ru": "танцевала",
+        "uk": "танцювала",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רָקַדְנוּ",
+        "ru": "танцевали",
+        "uk": "танцювали",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רְקַדְתֶּם",
+        "ru": "танцевали",
+        "uk": "танцювали",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רְקַדְתֶּן",
+        "ru": "танцевали",
+        "uk": "танцювали",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רָקְדוּ",
+        "ru": "танцевали",
+        "uk": "танцювали",
+        "en": "danced",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֶרְקֹד",
+        "ru": "буду танцевать",
+        "uk": "буду танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּרְקֹד",
+        "ru": "будешь танцевать",
+        "uk": "будеш танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּרְקְדִי",
+        "ru": "будешь танцевать",
+        "uk": "будеш танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יִרְקֹד",
+        "ru": "будет танцевать",
+        "uk": "буде танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּרְקֹד",
+        "ru": "будет танцевать",
+        "uk": "буде танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִרְקֹד",
+        "ru": "будем танцевать",
+        "uk": "будемо танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּרְקְדוּ",
+        "ru": "будете танцевать",
+        "uk": "будете танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּרְקֹדְנָה",
+        "ru": "будете танцевать",
+        "uk": "будете танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יִרְקְדוּ",
+        "ru": "будут танцевать",
+        "uk": "будуть танцювати",
+        "en": "will dance",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רְקֹד",
+        "ru": "танцуй",
+        "uk": "танцюй",
+        "en": "dance",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רִקְדִי",
+        "ru": "танцуй",
+        "uk": "танцюй",
+        "en": "dance",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "רִקְדוּ",
+        "ru": "танцуйте",
+        "uk": "танцюйте",
+        "en": "dance",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "רְקֹדְנָה",
+        "ru": "танцуйте",
+        "uk": "танцюйте",
+        "en": "dance",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "רקד",
+    "binyan": "paal"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "לְהִבָּדֵק",
+      "ru": "пройти проверку / обследоваться / быть проверенным",
+      "uk": "пройти перевірку",
+      "en": "to be checked"
+    },
+    "infinitive": {
+      "he": "לְהִבָּדֵק",
+      "ru": "пройти проверку / обследоваться / быть проверенным",
+      "uk": "пройти перевірку",
+      "en": "to be checked"
+    },
+    "forms": [
+      {
+        "he": "נִבְדָּק",
+        "ru": "прохожу проверку",
+        "uk": "перевіряюсь",
+        "en": "am being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדֶּקֶת",
+        "ru": "прохожу проверку",
+        "uk": "перевіряюсь",
+        "en": "am being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדָּק",
+        "ru": "проходишь проверку",
+        "uk": "перевіряєшся",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדֶּקֶת",
+        "ru": "проходишь проверку",
+        "uk": "перевіряєшся",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדָּק",
+        "ru": "проходит проверку",
+        "uk": "перевіряється",
+        "en": "is being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדֶּקֶת",
+        "ru": "проходит проверку",
+        "uk": "перевіряється",
+        "en": "is being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדָּקִים",
+        "ru": "проходим проверку",
+        "uk": "перевіряємось",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדָּקִים",
+        "ru": "проходите проверку",
+        "uk": "перевіряєтесь",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדָּקוֹת",
+        "ru": "проходите проверку",
+        "uk": "перевіряються",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדָּקִים",
+        "ru": "проходят проверку",
+        "uk": "перевіряються",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדָּקוֹת",
+        "ru": "проходят проверку",
+        "uk": "перевіряються",
+        "en": "are being checked",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדַּקְתִּי",
+        "ru": "проверился",
+        "uk": "перевірився",
+        "en": "was checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדַּקְתָּ",
+        "ru": "проверился",
+        "uk": "перевірився",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדַּקְתְּ",
+        "ru": "проверилась",
+        "uk": "перевірилася",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדַּק",
+        "ru": "проверился",
+        "uk": "перевірився",
+        "en": "was checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדְּקָה",
+        "ru": "проверилась",
+        "uk": "перевірилася",
+        "en": "was checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבְדַּקְנוּ",
+        "ru": "проверились",
+        "uk": "перевірилися",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדַּקְתֶּם",
+        "ru": "проверились",
+        "uk": "перевірилися",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדַּקְתֶּן",
+        "ru": "проверились",
+        "uk": "перевірилися",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "נִבְדְּקוּ",
+        "ru": "проверились",
+        "uk": "перевірилися",
+        "en": "were checked",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֶבָּדֵק",
+        "ru": "пройду проверку",
+        "uk": "пройду перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּבָּדֵק",
+        "ru": "пройдёшь проверку",
+        "uk": "пройдеш перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּבָּדְקִי",
+        "ru": "пройдёшь проверку",
+        "uk": "пройдеш перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יִבָּדֵק",
+        "ru": "пройдёт проверку",
+        "uk": "пройде перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּבָּדֵק",
+        "ru": "пройдёт проверку",
+        "uk": "пройде перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִבָּדֵק",
+        "ru": "пройдём проверку",
+        "uk": "пройдемо перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּבָּדְקוּ",
+        "ru": "пройдёте проверку",
+        "uk": "пройдете перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּבָּדֵקְנָה",
+        "ru": "пройдёте проверку",
+        "uk": "пройдете перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יִבָּדְקוּ",
+        "ru": "пройдут проверку",
+        "uk": "пройдуть перевірку",
+        "en": "will be checked",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִבָּדֵק",
+        "ru": "пройди проверку",
+        "uk": "пройди перевірку",
+        "en": "be checked",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִבָּדְקִי",
+        "ru": "пройди проверку",
+        "uk": "пройди перевірку",
+        "en": "be checked",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִבָּדְקוּ",
+        "ru": "пройдите проверку",
+        "uk": "пройдіть перевірку",
+        "en": "be checked",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִבָּדֵקְנָה",
+        "ru": "пройдите проверку",
+        "uk": "пройдіть перевірку",
+        "en": "be checked",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "בדק",
+    "binyan": "nifal"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "לְהִתְנַדֵּב",
+      "ru": "быть добровольцем",
+      "uk": "бути добровольцем",
+      "en": "to volunteer"
+    },
+    "infinitive": {
+      "he": "לְהִתְנַדֵּב",
+      "ru": "быть добровольцем",
+      "uk": "бути добровольцем",
+      "en": "to volunteer"
+    },
+    "forms": [
+      {
+        "he": "מִתְנַדֵּב",
+        "ru": "волонтёрю",
+        "uk": "волонтерю",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדֶּבֶת",
+        "ru": "волонтёрю",
+        "uk": "волонтерю",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדֵּב",
+        "ru": "волонтёришь",
+        "uk": "волонтериш",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדֶּבֶת",
+        "ru": "волонтёришь",
+        "uk": "волонтериш",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדֵּב",
+        "ru": "волонтёрит",
+        "uk": "волонтерить",
+        "en": "volunteers",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדֶּבֶת",
+        "ru": "волонтёрит",
+        "uk": "волонтерить",
+        "en": "volunteers",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מִתְנַדְּבִים",
+        "ru": "волонтёрим",
+        "uk": "волонтеримо",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מִתְנַדְּבִים",
+        "ru": "волонтёрите",
+        "uk": "волонтерите",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מִתְנַדְּבוֹת",
+        "ru": "волонтёрите",
+        "uk": "волонтерите",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מִתְנַדְּבִים",
+        "ru": "волонтёрят",
+        "uk": "волонтерять",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מִתְנַדְּבוֹת",
+        "ru": "волонтёрят",
+        "uk": "волонтерять",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְתִּי",
+        "ru": "волонтёрил",
+        "uk": "волонтерив",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְתָּ",
+        "ru": "волонтёрил",
+        "uk": "волонтерив",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְתְּ",
+        "ru": "волонтёрила",
+        "uk": "волонтерила",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדֵּב",
+        "ru": "волонтёрил",
+        "uk": "волонтерив",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדְּבָה",
+        "ru": "волонтёрила",
+        "uk": "волонтерила",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְנוּ",
+        "ru": "волонтёрили",
+        "uk": "волонтерили",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְתֶּם",
+        "ru": "волонтёрили",
+        "uk": "волонтерили",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדַּבְתֶּן",
+        "ru": "волонтёрили",
+        "uk": "волонтерили",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדְּבוּ",
+        "ru": "волонтёрили",
+        "uk": "волонтерили",
+        "en": "volunteered",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֶתְנַדֵּב",
+        "ru": "буду волонтёрить",
+        "uk": "буду волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּתְנַדֵּב",
+        "ru": "будешь волонтёрить",
+        "uk": "будеш волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּתְנַדְּבִי",
+        "ru": "будешь волонтёрить",
+        "uk": "будеш волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יִתְנַדֵּב",
+        "ru": "будет волонтёрить",
+        "uk": "буде волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּתְנַדֵּב",
+        "ru": "будет волонтёрить",
+        "uk": "буде волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נִתְנַדֵּב",
+        "ru": "будем волонтёрить",
+        "uk": "будемо волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּתְנַדְּבוּ",
+        "ru": "будете волонтёрить",
+        "uk": "будете волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּתְנַדֵּבְנָה",
+        "ru": "будете волонтёрить",
+        "uk": "будете волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יִתְנַדְּבוּ",
+        "ru": "будут волонтёрить",
+        "uk": "будуть волонтерити",
+        "en": "will volunteer",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדֵּב",
+        "ru": "волонтёрь",
+        "uk": "волонтеруй",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדְּבִי",
+        "ru": "волонтёрь",
+        "uk": "волонтеруй",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "הִתְנַדְּבוּ",
+        "ru": "волонтёрьте",
+        "uk": "волонтеруйте",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "הִתְנַדֵּבְנָה",
+        "ru": "волонтёрьте",
+        "uk": "волонтеруйте",
+        "en": "volunteer",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "נדב",
+    "binyan": "hitpael"
   }
 ]

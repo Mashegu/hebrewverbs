@@ -1342,5 +1342,453 @@
     ],
     "root": "שדרג",
     "binyan": "pual"
+  },
+  {
+    "section": "verbs",
+    "topic": {
+      "he": "לְתַכְנֵת",
+      "ru": "программировать",
+      "uk": "програмувати",
+      "en": "to program"
+    },
+    "infinitive": {
+      "he": "לְתַכְנֵת",
+      "ru": "программировать",
+      "uk": "програмувати",
+      "en": "to program"
+    },
+    "forms": [
+      {
+        "he": "מְתַכְנֵת",
+        "ru": "программирую",
+        "uk": "програмую",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 0,
+          "person": "1",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנֶתֶת",
+        "ru": "программирую",
+        "uk": "програмую",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 1,
+          "person": "1",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנֵת",
+        "ru": "программируешь",
+        "uk": "програмуєш",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנֶתֶת",
+        "ru": "программируешь",
+        "uk": "програмуєш",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנֵת",
+        "ru": "программирует",
+        "uk": "програмує",
+        "en": "programs",
+        "grammar": {
+          "tense": "present",
+          "slot": 4,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנֶתֶת",
+        "ru": "программирует",
+        "uk": "програмує",
+        "en": "programs",
+        "grammar": {
+          "tense": "present",
+          "slot": 5,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "מְתַכְנְתִים",
+        "ru": "программируем",
+        "uk": "програмуємо",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 6,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְתַכְנְתִים",
+        "ru": "программируете",
+        "uk": "програмуєте",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 7,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְתַכְנְתוֹת",
+        "ru": "программируют",
+        "uk": "програмують",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 8,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְתַכְנְתִים",
+        "ru": "программируете",
+        "uk": "програмуєте",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 9,
+          "person": "3",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "מְתַכְנְתוֹת",
+        "ru": "программируют",
+        "uk": "програмують",
+        "en": "program",
+        "grammar": {
+          "tense": "present",
+          "slot": 10,
+          "person": "3",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּכְנַתִּי",
+        "ru": "программировал",
+        "uk": "програмував",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּכְנַתָּ",
+        "ru": "программировал",
+        "uk": "програмував",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּכְנַתְּ",
+        "ru": "программировала",
+        "uk": "програмувала",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּכְנֵת",
+        "ru": "программировал",
+        "uk": "програмував",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּכְנְתָה",
+        "ru": "программировала",
+        "uk": "програмувала",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תִּכְנַתְנוּ",
+        "ru": "программировали",
+        "uk": "програмували",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּכְנַתֶּם",
+        "ru": "программировали",
+        "uk": "програмували",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּכְנַתֶּן",
+        "ru": "программировали",
+        "uk": "програмували",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תִּכְנְתוּ",
+        "ru": "программировали",
+        "uk": "програмували",
+        "en": "programmed",
+        "grammar": {
+          "tense": "past",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "אֲתַכְנֵת",
+        "ru": "буду программировать",
+        "uk": "буду програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 0,
+          "person": "1",
+          "gender": "",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּתַכְנֵת",
+        "ru": "будешь программировать",
+        "uk": "будеш програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 1,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּתַכְנְתִי",
+        "ru": "будешь программировать",
+        "uk": "будеш програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 2,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "יְתַכְנֵת",
+        "ru": "будет программировать",
+        "uk": "буде програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 3,
+          "person": "3",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תְּתַכְנֵת",
+        "ru": "будет программировать",
+        "uk": "буде програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 4,
+          "person": "3",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "נְתַכְנֵת",
+        "ru": "будем программировать",
+        "uk": "будемо програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 5,
+          "person": "1",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תְּתַכְנְתוּ",
+        "ru": "будете программировать",
+        "uk": "будете програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 6,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תְּתַכְנֵתְנָה",
+        "ru": "будете программировать",
+        "uk": "будете програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 7,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      },
+      {
+        "he": "יְתַכְנְתוּ",
+        "ru": "будут программировать",
+        "uk": "будуть програмувати",
+        "en": "will program",
+        "grammar": {
+          "tense": "future",
+          "slot": 8,
+          "person": "3",
+          "gender": "",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תַּכְנֵת",
+        "ru": "программируй",
+        "uk": "програмуй",
+        "en": "program",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 0,
+          "person": "2",
+          "gender": "m",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תַּכְנְתִי",
+        "ru": "программируй",
+        "uk": "програмуй",
+        "en": "program",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 1,
+          "person": "2",
+          "gender": "f",
+          "number": "s"
+        }
+      },
+      {
+        "he": "תַּכְנְתוּ",
+        "ru": "программируйте",
+        "uk": "програмуйте",
+        "en": "program",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 2,
+          "person": "2",
+          "gender": "m",
+          "number": "p"
+        }
+      },
+      {
+        "he": "תַּכְנֵתְנָה",
+        "ru": "программируйте",
+        "uk": "програмуйте",
+        "en": "program",
+        "grammar": {
+          "tense": "imperative",
+          "slot": 3,
+          "person": "2",
+          "gender": "f",
+          "number": "p"
+        }
+      }
+    ],
+    "root": "תכנת",
+    "binyan": "piel"
   }
 ]

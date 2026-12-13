@@ -6447,7 +6447,7 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       return subject+' '+auxiliaries[i]+' '+complements[i];
     }).join(' / ');
   }
-  function fixedCard(row,l,group,tenseRows,tense,binyan){
+  function fixedCard(row,l,group,tenseRows,tense,binyan,root){
     row=row||{};
     var form=tense==='present'?compactPresentForms(tenseRows,l,group):String(row[l]||'—').trim();
     var pron=group[l];
@@ -6455,6 +6455,11 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     var mark=gender[l][group.gender];
     var englishPassive=l==='en'&&tense==='present'&&(binyan==='pual'||binyan==='hufal');
     var caption=englishPassive?englishPassivePresent(tenseRows,group):pron+', '+form;
+    if(l==='ru'&&tense==='present'&&root==='בדק'&&binyan==='nifal'){
+      caption=group.gender==='m'?'я прохожу / ты проходишь / он проходит проверку':
+        group.gender==='f'?'я прохожу / ты проходишь / она проходит проверку':
+        'мы проходим / вы проходите / они проходят проверку';
+    }
     caption=row.he==='—'||form==='—'||caption==='—'?'—':caption+(mark?' ('+mark+')':'');
     return '<div class="conj-row-card"><span class="form-translation">'+esc(caption)+'</span><span class="form-hebrew"><span class="conj-person">'+esc(group.he)+'</span><span class="conj-form">'+esc(row.he||'')+'</span></span></div>';
   }
@@ -6467,6 +6472,18 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       // Сохраняем порядок форм ровно таким, как он записан в verbsDB.
       // Рабочий аналог не пересортировывает строки при отображении.
       var rows=Array.isArray(d[key])?d[key].slice():[];
+      if(d.root==='רקד'&&d.binyan==='paal'&&(key==='future'||key==='imperative')){
+        rows=rows.map(function(row){
+          return {...row,he:String(row.he||'').replace(/קוֹד/g,'קֹד')};
+        });
+      }
+      if(d.root==='בדק'&&d.binyan==='nifal'){
+        var ru=key==='present'?['прохожу','прохожу','проходишь','проходишь','проходит','проходит','проходим','проходите','проходите','проходят','проходят']:
+          key==='imperative'?['пройди','пройди','пройдите','пройдите']:null;
+        if(ru) rows=rows.map(function(row,i){
+          return ru[i]&&row.he!=='—'?{...row,ru:ru[i]+' проверку'}:row;
+        });
+      }
       if(d.root==='תכנת'&&d.binyan==='piel'){
         var correction={past:[5,'תִּכְנַתְנוּ'],future:[7,'תְּתַכְנֵתְנָה'],imperative:[3,'תַּכְנֵתְנָה']}[key];
         if(correction&&rows[correction[0]]){
@@ -6479,7 +6496,7 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
         rows[3]={...rows[3],he:'תֹּעַד'};
       }
       var groups=visibleGroups(key,rows);
-      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key,d.binyan);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
+      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key,d.binyan,d.root);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
       return '<section class="tense-block"><div class="tense-name">'+esc(labels[key])+'</div><div class="conj-mobile-list">'+cards+'</div></section>';
     }).join('');
     var grammatical=d.grammaticalInfinitive||inf;

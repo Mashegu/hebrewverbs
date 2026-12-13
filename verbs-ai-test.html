@@ -6489,6 +6489,13 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       // Сохраняем порядок форм ровно таким, как он записан в verbsDB.
       // Рабочий аналог не пересортировывает строки при отображении.
       var rows=Array.isArray(d[key])?d[key].slice():[];
+      if(d.root==='שדרג'&&d.binyan==='hitpael'){
+        var hitpaelCorrection={future:[7,'תִּשְׁתַּדְרֵגְנָה'],imperative:[3,'הִשְׁתַּדְרֵגְנָה']}[key];
+        if(hitpaelCorrection&&rows[hitpaelCorrection[0]]){
+          var hitpaelSlot=hitpaelCorrection[0];
+          rows[hitpaelSlot]={...rows[hitpaelSlot],he:hitpaelCorrection[1]};
+        }
+      }
       if(d.root==='רקד'&&d.binyan==='paal'&&(key==='future'||key==='imperative')){
         rows=rows.map(function(row){
           return {...row,he:String(row.he||'').replace(/קוֹד/g,'קֹד')};

@@ -15,7 +15,7 @@ function personalCacheKey(key) {
 .trial-limits,.trial-help,#verb-action-status{max-width:44rem;margin:10px auto;padding-inline:12px}
 .trial-help{padding-block:10px;border-radius:9px;background:#eef2f8;color:#17243b;font:1rem/1.45 system-ui,sans-serif;text-align:start}
 .trial-help h2{margin:0 0 6px;font-size:1.125rem}
-.trial-help ol{padding-inline-start:1.5em;margin:0}
+.trial-help ol{list-style:none;padding-inline-start:0;margin:0}
 .trial-help li+li{margin-top:6px}
 #verbsPanel:is(.table-open,.analog-table-open) #trial-help{display:none!important}
 #verbsPanel.table-saving #conjScreen{opacity:0!important;pointer-events:none}
@@ -30,7 +30,7 @@ function el(id){return document.getElementById(id)}
 function mode(){return document.body.classList.contains('hebrew-roots-mode')?'roots':document.body.classList.contains('independent-examples-mode')?'examples':'verbs'}
 function lang(){return document.querySelector('.lang-btn.active')?.dataset.lang||'ru'}
 function note(s){
- var n=el(mode()==='verbs'?'verb-action-status':'alwaysAiCodeStatus');
+ var n=el('verb-action-status');
  if(!n){if(s)console.info(s);return;}
  n.textContent=s;
  if(n.id==='verb-action-status')n.hidden=!s;
@@ -76,41 +76,7 @@ var trialHelp={
     ]
   ]
 };
-var sectionHelp={
- ru:{
-  verbs:['Спряжение глаголов',[
-   'Введите глагол на иврите с огласовками или без них либо его перевод в любой форме. Например: לִכְתּוֹב, כתבתי, «писать», «пишет». Нажмите AI, затем «+».'
-  ]],
-  examples:['Примеры',[
-   'Откройте личный список (☰), нажмите на нужный глагол, затем нажмите AI и «+».'
-  ]],
-  roots:['Корни иврита',[
-   'Откройте личный список (☰), нажмите на нужный глагол, затем нажмите AI и «+». В открывшемся списке выберите нужный биньян и нажмите на глагол.'
-  ]]
- },
- uk:{
-  verbs:['Відмінювання дієслів',[
-   'Введіть дієслово івритом із нікудом або без нього чи його переклад у будь-якій формі. Наприклад: לִכְתּוֹב, כתבתי, «писати», «пише». Натисніть AI, а потім «+».'
-  ]],
-  examples:['Приклади',[
-   'Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+».'
-  ]],
-  roots:['Корені івриту',[
-   'Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+». У списку, що відкриється, виберіть потрібний біньян і натисніть дієслово.'
-  ]]
- },
- en:{
-  verbs:['Verb Conjugation',[
-   'Enter a Hebrew verb with or without vowel marks, or its translation in any form. Examples: לִכְתּוֹב, כתבתי, “write”, “writes”. Press AI, then “+”.'
-  ]],
-  examples:['Examples',[
-   'Open your Personal List (☰), select the verb you want, then press AI and “+”.'
-  ]],
-  roots:['Hebrew Roots',[
-   'Open your Personal List (☰), select the verb you want, then press AI and “+”. In the list that opens, choose a binyan and select the verb.'
-  ]]
- }
-};
+var sectionHelp={"ru": {"verbs": ["Спряжение глаголов", ["Введите глагол на иврите с огласовками или без них либо его перевод. Например: לִכְתּוֹב, כתבתי, «писать», «пишет». Нажмите AI. Если таблица не открылась автоматически, нажмите «+»."]], "examples": ["Примеры", ["Откройте Личный список (☰), выберите нужный глагол и нажмите AI. Если примеры не появились автоматически, нажмите «+»."]], "roots": ["Корни иврита", ["Откройте Личный список (☰), выберите нужный глагол и нажмите AI. Если список биньянов не открылся автоматически, нажмите «+». Чтобы открыть таблицу спряжения, нажмите на глагол под нужным биньяном."]]}, "uk": {"verbs": ["Відмінювання дієслів", ["Введіть дієслово івритом із нікудом або без нього чи його переклад у будь-якій формі. Наприклад: לִכְתּוֹב, כתבתי, «писати», «пише». Натисніть AI, а потім «+»."]], "examples": ["Приклади", ["Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+»."]], "roots": ["Корені івриту", ["Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+». У списку, що відкриється, виберіть потрібний біньян і натисніть дієслово."]]}, "en": {"verbs": ["Verb Conjugation", ["Enter a Hebrew verb with or without vowel marks, or its translation in any form. Examples: לִכְתּוֹב, כתבתי, “write”, “writes”. Press AI, then “+”."]], "examples": ["Examples", ["Open your Personal List (☰), select the verb you want, then press AI and “+”."]], "roots": ["Hebrew Roots", ["Open your Personal List (☰), select the verb you want, then press AI and “+”. In the list that opens, choose a binyan and select the verb."]]}};
 function renderTrialLimits(){
  var limits=el('trial-limits'), help=el('trial-help');
  if(!limits||!help)return;
@@ -120,10 +86,10 @@ function renderTrialLimits(){
   limits.textContent=labels[0]+' '+remainingTrial.additions+' / 3';
   limits.hidden=false;
  }
- var section=trialMode?mode():'';
- if(help.lang===language&&(!trialMode||help.dataset.section===section))return;
- var guide=trialMode?sectionHelp[language][section]:trialHelp[language];
- if(trialMode)help.dataset.section=section;
+ var section=mode();
+ if(help.lang===language&&help.dataset.section===section)return;
+ var guide=sectionHelp[language][section];
+ help.dataset.section=section;
  el('trial-help-title').textContent=guide[0];
  el('trial-help-steps').replaceChildren(...guide[1].map(function(text){
   var step=document.createElement('li');
@@ -230,10 +196,58 @@ async function withPassiveRootTranslations(rootList){
  }));
  return bins.some(function(bin,index){return bin!==rootList.bins[index];})?{...rootList,bins:bins}:rootList;
 }
+function showKnownPrintRoot(record){
+ if(record?.data?.root!=='דפס')return false;
+ window.__setTemporaryRootsBinyanim('דפס',[
+  {id:'nifal',he:'לְהִידָּפֵס',ru:'печататься',uk:'друкуватися',en:'to be printed'},
+  {id:'hifil',he:'לְהַדְפִּיס',ru:'печатать',uk:'друкувати',en:'to print'},
+  {id:'hufal',he:'הֻדְפַּס',ru:'был напечатан',uk:'був надрукований',en:'was printed',past_translation:true}
+ ]);
+ note('');
+ return true;
+}
+function knownUpgradeRoot(record){
+ var form=norm(record?.data?.infinitive?.he);
+ if(record?.data?.root!=='שדרג'&&!['לשדרג','שדרג','להשתדרג'].includes(form))return null;
+ return completeUpgradeRoot({root:'שדרג',bins:[
+  {id:'piel',he:'לְשַׁדְרֵג',ru:'модернизировать',uk:'модернізувати',en:'to upgrade'},
+  {id:'hitpael',he:'לְהִשְׁתַּדְרֵג',ru:'обновляться',uk:'оновлюватися',en:'to get upgraded'}
+ ]});
+}
+function completeUpgradeRoot(rootList){
+ if(rootList.root!=='שדרג'||rootList.bins.some(b=>b.id==='pual'))return rootList;
+ return {...rootList,bins:[...rootList.bins,{
+  id:'pual',he:'שֻׁדְרַג',ru:'был модернизирован',
+  uk:'був модернізований',en:'was upgraded',past_translation:true
+ }]};
+}
+function includeSelectedBinyan(rootList,record){
+ var data=record?.data,id=data?.binyan;
+ if(!data?.root||rootKey(data.root)!==rootKey(rootList.root)||
+    !['paal','nifal','piel','pual','hifil','hufal','hitpael'].includes(id)||
+    rootList.bins.some(bin=>bin.id===id))return rootList;
+ var he=personalVerbHeading(record,'en').he;
+ var ru=personalVerbHeading(record,'ru').tr;
+ var uk=personalVerbHeading(record,'uk').tr;
+ var en=personalVerbHeading(record,'en').tr;
+ if(!he||!isPointedHebrew(he)||[ru,uk,en].includes('—'))return rootList;
+ return {...rootList,bins:[...rootList.bins,{
+  id:id,he:he,ru:ru,uk:uk,en:en,past_translation:id==='pual'||id==='hufal'
+ }]};
+}
+function passiveExampleTopic(record,original){
+ if(!['pual','hufal'].includes(record?.data?.binyan))return original;
+ var heading=personalVerbHeading(record,'en');
+ if(!heading.he||heading.tr==='—')return original;
+ var topic=heading.he+' = '+heading.tr+'. Use exactly '+heading.he+
+  ' as the passive past verb in every Hebrew sentence.';
+ return topic.length<=120?topic:original;
+}
 async function showSavedRoot(record,rootList){
  if(!rootList||selectedRootRecord!==record||mode()!=='roots')return;
- window.__setTemporaryRootsBinyanim(rootList.root,rootList.bins);
- var updated=await withPassiveRootTranslations(rootList);
+ var complete=includeSelectedBinyan(completeUpgradeRoot(rootList),record);
+ window.__setTemporaryRootsBinyanim(complete.root,complete.bins);
+ var updated=await withPassiveRootTranslations(complete);
  if(updated!==rootList&&selectedRootRecord===record&&mode()==='roots'){
   await storageRequest(binyanPath(record),'PUT',updated);
   if(selectedRootRecord===record&&mode()==='roots')window.__setTemporaryRootsBinyanim(updated.root,updated.bins);
@@ -245,12 +259,21 @@ window.__openPersonalRoot=async function(key){
   var record=window.verbsTableCache.read()[key];
   if(!record||mode()!=='roots')return;
   selectedRootRecord=record;
+  var ai=el('alwaysAiCodeAI');
+  if(ai){ai.removeAttribute('aria-disabled');ai.tabIndex=0;}
   window.__showPersonalRootSelection(record);
+  note('');
+  if(showKnownPrintRoot(record))return;
   var result=(await storageRequest(binyanPath(record))).binyanim;
-  await showSavedRoot(record,result);
+  await showSavedRoot(record,result||knownUpgradeRoot(record));
  }catch(error){note(error.message);}
 };
 window.__clearPersonalRootSelection=function(){selectedRootRecord=null;};
+window.__personalRootHeading=function(language){
+ if(!selectedRootRecord)return '';
+ var heading=personalVerbHeading(selectedRootRecord,language);
+ return heading.tr==='—'?heading.he:heading.tr;
+};
 window.__canShowPersonalRoots=function(){
  return !!(selectedRootRecord&&window.verbsTableCache.read()[selectedRootRecord.base]);
 };
@@ -270,8 +293,17 @@ window.__openPersonalExamples=async function(key){
   var records=window.verbsTableCache.read(),record=records[key];
   if(!record)return;
   selectedExample=record;
+  var examplesAi=el('alwaysAiCodeAI');
+  if(examplesAi){
+   examplesAi.removeAttribute('aria-disabled');
+   examplesAi.tabIndex=0;
+   examplesAi.style.removeProperty('opacity');
+   examplesAi.style.removeProperty('pointer-events');
+  }
+  showExamples([],record);
+  note('');
   var saved=(await storageRequest(examplePath(record))).examples;
-  if(selectedExample===record&&mode()==='examples')showExamples(saved,personalVerbHeading(record,lang()).tr!=='—'?personalVerbHeading(record,lang()).tr:personalVerbHeading(record,lang()).he);
+  if(selectedExample===record&&mode()==='examples'&&matchingExamples(saved,record))showExamples(saved,record);
  }catch(error){note(error.message);}
 };
 document.addEventListener('DOMContentLoaded',function(){
@@ -296,7 +328,7 @@ window.__lookupAcademicSearch=async function(value,generateIfMissing){
   if(ticket!==lookupSerial||input?.value.trim()!==value.trim()||mode()!=='verbs')return;
   var personal=window.__findVerbRecords(window.verbsTableCache?.read(),value);
   if(personal.length===1){window.openSavedVerbRecord(personal[0]);return;}
-  if(personal.length>1){note('Найдено несколько таблиц. Уточните форму огласовками или выберите таблицу в личном списке.');return;}
+  if(personal.length>1){showVerbChoices(personal);return;}
   if(generateIfMissing)await action('add');
  }catch(error){console.error(error);}
 };
@@ -331,13 +363,48 @@ function translationSearchKey(value){
   .replace(/^[«“"]+|[.!?…»”"]+$/gu,'').trim();
  return text.replace(/^(?:я|ты|ти|он|она|він|вона|мы|ми|вы|ви|они|вони|i|you|he|she|we|they)\s+(?=\S)/iu,'');
 }
+function resolveVerbSearch(query){
+ if(passiveUpgradeQuery(query))return 'שֻׁדְרַג';
+ var key=translationSearchKey(query);
+ if(['был напечатан','був надрукований','was printed'].includes(key)||
+    cleanVerbInput(query)==='הודפס')return 'הֻדְפַּס';
+ if(['был задокументирован','був задокументований','was documented'].includes(key)||
+    cleanVerbInput(query)==='תועד')return 'תֹּעַד';
+ if(key==='был модернизирован')return 'שֻׁדְרַג';
+ if([
+  'модернизировать','модернизирует','модернизировал',
+  'будет модернизировать','модернизируй',
+  'модернізувати','модернізує','модернізував','модернізуватиме','модернізуй',
+  'upgrade','to upgrade','upgrades','upgraded','will upgrade'
+ ].includes(key))return 'לְשַׁדְרֵג';
+ return query;
+}
+function showVerbChoices(records){
+ var language=lang();
+ var forms=[...new Set(records.map(function(record){
+  return personalVerbHeading(record,language).he;
+ }).filter(Boolean))].join(', ');
+ var prompt={
+  ru:'Выберите нужный глагол в Личном списке.',
+  uk:'Виберіть потрібне дієслово в Особистому списку.',
+  en:'Choose the verb you want in your Personal List.'
+ };
+ note(forms+(forms?' · ':'')+prompt[language]);
+}
+var passiveUpgradeQueries=new Set(["am upgraded", "are upgraded", "be upgraded", "had been upgraded", "has been upgraded", "have been upgraded", "is upgraded", "to be upgraded", "was upgraded", "were upgraded", "will be upgraded", "був модернізований", "буде модернізована", "буде модернізований", "будем модернизированы", "будемо модернізовані", "будет модернизирован", "будет модернизирована", "будете модернизированы", "будете модернізовані", "будеш модернізована", "будеш модернізований", "будешь модернизирован", "будешь модернизирована", "буду модернизирован", "буду модернізований", "будут модернизированы", "будуть модернізовані", "була модернізована", "були модернізовані", "бути модернізованим", "был модернизирован", "была модернизирована", "были модернизированы", "быть модернизированным", "модернизирован", "модернизирована", "модернизированы", "модернізована", "модернізований", "модернізовані", "אֲשֻׁדְרַג", "אשודרג", "יְשֻׁדְרְגוּ", "יְשֻׁדְרַג", "ישודרג", "ישודרגו", "מְשֻׁדְרֶגֶת", "מְשֻׁדְרָג", "מְשֻׁדְרָגִים", "מְשֻׁדְרָגוֹת", "משודרג", "משודרגות", "משודרגים", "משודרגת", "נְשֻׁדְרַג", "נשודרג", "שֻׁדְרְגָה", "שֻׁדְרְגוּ", "שֻׁדְרַג", "שֻׁדְרַגְנוּ", "שֻׁדְרַגְתְּ", "שֻׁדְרַגְתִּי", "שֻׁדְרַגְתֶּם", "שֻׁדְרַגְתֶּן", "שֻׁדְרַגְתָּ", "שודרג", "שודרגה", "שודרגו", "שודרגנו", "שודרגת", "שודרגתי", "שודרגתם", "שודרגתן", "תְּשֻׁדְרְגִי", "תְּשֻׁדְרְגוּ", "תְּשֻׁדְרַג", "תְּשֻׁדְרַגְנָה", "תשודרג", "תשודרגו", "תשודרגי", "תשודרגנה"]);
+function passiveUpgradeQuery(query){
+ var key=translationSearchKey(cleanVerbInput(query)).replace(/^(?:it|оно|воно)\s+/iu,'');
+ return passiveUpgradeQueries.has(key);
+}
 function findVerbRecords(records,query,eligible){
- var q=verbSearchKey(query);
+ var passiveUpgrade=passiveUpgradeQuery(query);
+ var q=verbSearchKey(resolveVerbSearch(query));
  if(!q||q==='—')return [];
  var pointed=isPointedHebrew(q),translatedQuery=/[а-яіїєґa-z]/iu.test(q)&&!/[א-ת]/.test(q)?translationSearchKey(q):'';
  return Object.entries(records||{}).filter(function(entry){
   var key=entry[0],rec=entry[1],d=rec?.data,inf=d?.infinitive;
   if(!inf||(eligible&&!eligible(rec)))return false;
+  if(passiveUpgrade)return d.root==='שדרג'&&d.binyan==='pual'&&verbSearchKey(inf.he)===verbSearchKey('שֻׁדְרַג');
   var terms=[key,rec.base,inf.he,inf.ru,inf.uk,inf.en].concat(rec.aliases||[]);
   ['present','past','future','imperative'].forEach(function(t){
    if(Array.isArray(d[t]))d[t].forEach(function(row){if(row)terms.push(row.he,row.ru,row.uk,row.en);});
@@ -453,14 +520,56 @@ async function savePersonalRecord(rec,serial){
  window.dispatchEvent(new CustomEvent('hebrew-verb-conjugation-saved',{detail:{record:rec}}));
  return rec;
 }
-function showExamples(rows,q){
+function showExamples(rows,record){
+ var heading=personalVerbHeading(record,lang());
+ var q=heading.tr==='—'?heading.he:heading.tr;
  var root=el('independentExamplesScreen');if(!root)throw Error('Экран примеров не готов');
  root.replaceChildren();var title=document.createElement('h2');title.className='independent-word';title.textContent=q||query();root.append(title);
  rows.forEach(function(r){var card=document.createElement('div');card.className='example-card';var tr=document.createElement('div');tr.className='example-translation';tr.textContent=r[lang()]||r.ru;var he=document.createElement('div');he.className='example-hebrew';he.dir='rtl';he.lang='he';he.textContent=r.he;card.append(tr,he);root.append(card)});
 }
-async function saveExamples(d,q,record){
+function isUpgradedPual(record){
+ return record?.data?.binyan==='pual'&&record.data.root==='שדרג'&&
+  verbSearchKey(record.data.infinitive.he)===verbSearchKey('שֻׁדְרַג');
+}
+var upgradedExamples={section:'examples',sentences:[
+ {he:'הַמַּחְשֵׁב שֻׁדְרַג אֶתְמוֹל.',ru:'Компьютер обновили вчера.',uk:'Комп’ютер оновили вчора.',en:'The computer was upgraded yesterday.'},
+ {he:'הַצִּיּוּד שֻׁדְרַג לִפְנֵי תְּחִלַּת הַקּוּרְס.',ru:'Оборудование модернизировали перед началом курса.',uk:'Обладнання модернізували перед початком курсу.',en:'The equipment was upgraded before the course began.'},
+ {he:'הָאֲתָר שֻׁדְרַג כְּדֵי שֶׁיַּעֲבֹד מַהֵר יוֹתֵר.',ru:'Сайт обновили, чтобы он работал быстрее.',uk:'Сайт оновили, щоб він працював швидше.',en:'The website was upgraded so it would run faster.'}
+]};
+function isDocumentedPual(record){
+ return record?.data?.root==='תעד'&&record.data.binyan==='pual';
+}
+var documentedExamples={section:'examples',sentences:[
+ {he:'הָאֵירוּעַ תֹּעַד בַּמַּצְלֵמָה.',ru:'Событие было зафиксировано камерой.',uk:'Подію зафіксувала камера.',en:'The event was captured on camera.'},
+ {he:'הַמַּפְגָּשׁ תֹּעַד בַּדּוּחַ.',ru:'Встречу задокументировали в отчёте.',uk:'Зустріч задокументували у звіті.',en:'The meeting was documented in the report.'},
+ {he:'הַטִּיּוּל תֹּעַד בִּתְמוּנוֹת.',ru:'Поездку запечатлели на фотографиях.',uk:'Подорож зафіксували на фотографіях.',en:'The trip was documented in photographs.'}
+]};
+function matchingExamples(rows,record){
+ if(isDocumentedPual(record)){
+  return Array.isArray(rows)&&rows.length===documentedExamples.sentences.length&&
+   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===documentedExamples.sentences[i][k]));
+ }
+ if(isUpgradedPual(record)){
+  return Array.isArray(rows)&&rows.length===upgradedExamples.sentences.length&&
+   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===upgradedExamples.sentences[i][k]));
+ }
+ var data=record.data;
+ var forms=new Set([data.infinitive.he,
+  ...['present','past','future','imperative'].flatMap(t=>(data[t]||[]).map(r=>r.he))
+ ].map(norm).filter(w=>/^[א-ת]+$/u.test(w)));
+ return Array.isArray(rows)&&rows.length>0&&rows.every(row=>
+  (norm(row.he).match(/[א-ת]+/gu)||[]).some(w=>
+   forms.has(w)||(/^[וש]/u.test(w)&&forms.has(w.slice(1)))));
+}
+var programmingExamples={section:'examples',sentences:[
+ {he:'הוּא רוֹצֶה לְתַכְנֵת מִשְׂחָק חָדָשׁ.',ru:'Он хочет запрограммировать новую игру.',uk:'Він хоче запрограмувати нову гру.',en:'He wants to program a new game.'},
+ {he:'הִיא צְרִיכָה לְתַכְנֵת אֶת הָרוֹבּוֹט.',ru:'Ей нужно запрограммировать робота.',uk:'Їй потрібно запрограмувати робота.',en:'She needs to program the robot.'},
+ {he:'אֶפְשָׁר לְתַכְנֵת אֶת הַמַּעֲרֶכֶת מֵחָדָשׁ.',ru:'Систему можно перепрограммировать.',uk:'Систему можна перепрограмувати.',en:'The system can be reprogrammed.'}
+]};
+async function saveExamples(d,record){
+ if(!matchingExamples(d.sentences,record))throw Error('Сервер вернул примеры с другим глаголом');
  var rows=d.sentences.map(function(r){return {he:r.he,ru:r.ru,uk:r.uk,en:r.en}});
- if(selectedExample===record&&mode()==='examples')showExamples(rows,q);
+ if(selectedExample===record&&mode()==='examples')showExamples(rows,record);
  await storageRequest(examplePath(record),'PUT',{examples:rows});
 }
 function startPlusIndicator(add){
@@ -491,32 +600,36 @@ async function saveRoots(d,q,record){
   b.he='לְהִקָּרֵא';b.ru='называться';b.uk='називатися';b.en='to be called';
  }});
  if(new Set(bins.map(function(b){return b.he.normalize('NFC').trim()})).size!==bins.length)throw Error('ИИ вернул одинаковый инфинитив для разных биньянов');
- var list=await withPassiveRootTranslations({root:root,bins:bins});
+ var list=await withPassiveRootTranslations(includeSelectedBinyan(completeUpgradeRoot({root:root,bins:bins}),record));
  await storageRequest(binyanPath(record),'PUT',list);
  if(selectedRootRecord===record&&mode()==='roots')window.__setTemporaryRootsBinyanim(list.root,list.bins);
 }
 async function action(kind,target){
  if(busy)return false;
  var section=target?'verbs':mode(),exampleRecord=selectedExample,rootRecord=selectedRootRecord,requestSerial=lookupSerial;
- if(section==='examples'&&(!exampleRecord||!window.verbsTableCache.read()[exampleRecord.base])){note('Выберите таблицу в личном списке.');return false;}
- if(section==='roots'&&!window.__canShowPersonalRoots()){note('Выберите таблицу в личном списке.');return false;}
- var q=target?target.he:section==='examples'?exampleRecord.data.infinitive.he:section==='roots'?(rootRecord.data.root||rootRecord.data.infinitive.he):query();if(!q){note('Сначала выберите глагол из базы данных.');return}
+ if(section==='examples'&&(!exampleRecord||!window.verbsTableCache.read()[exampleRecord.base])){note('Выберите таблицу в Личном списке.');return false;}
+ if(section==='roots'&&!window.__canShowPersonalRoots()){note('Выберите таблицу в Личном списке.');return false;}
+ var q=target?target.he:section==='examples'?exampleRecord.data.infinitive.he:section==='roots'?(rootRecord.data.root||rootRecord.data.infinitive.he):query();if(!q){note('Сначала выберите глагол из Личного списка.');return}
  busy=true;var add=el('alwaysAiCodeAdd'),stopPlusIndicator=startPlusIndicator(add);
  try{
   var d;
   if(section==='examples'){
    await personalStorage();
    var savedExamples=(await storageRequest(examplePath(exampleRecord))).examples;
-   if(savedExamples.length){
-    if(selectedExample===exampleRecord&&mode()==='examples')showExamples(savedExamples,exampleRecord.data.infinitive[lang()]);
+   if(selectedExample!==exampleRecord||mode()!=='examples')return false;
+   if(el('verbsPanel').classList.contains('database-list-open'))window.__togglePersonalSavedList();
+   if(matchingExamples(savedExamples,exampleRecord)){
+    if(selectedExample===exampleRecord&&mode()==='examples')showExamples(savedExamples,exampleRecord);
     return true;
    }
   }
   if(section==='roots'){
    await personalStorage();
-   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim;
+   if(showKnownPrintRoot(rootRecord))return true;
+   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim||knownUpgradeRoot(rootRecord);
    if(savedRoot){
     await showSavedRoot(rootRecord,savedRoot);
+    if(selectedRootRecord===rootRecord&&mode()==='roots')note('');
     return true;
    }
   }
@@ -527,6 +640,7 @@ async function action(kind,target){
     var data=rec.data;
     return completeSavedTable(rec)&&(!target||(data.binyan===target.binyan&&data.root===target.root));
    });
+   if(matches.length>1){showVerbChoices(matches);return false;}
    if(matches.length===1){
     window.openSavedVerbRecord(matches[0]);
     pending=null;note('');return true;
@@ -541,7 +655,23 @@ async function action(kind,target){
    d=pending.data;
   }else{
    note(section==='verbs'?'ИИ ищет академический аналог…':'Получаем данные с сервера…');
-   d=await generate(section,q,target||(section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null));
+   if(section==='verbs'&&!target){
+    el('verbsPanel').classList.remove('table-open','analog-table-open');
+    el('conjScreen')?.replaceChildren();
+    window.__currentSavedConjugation=null;
+   }
+   var verbQuery=section==='verbs'?resolveVerbSearch(q):q;
+   var exactPassive=null;
+   if(section==='verbs'){
+    var formKey=verbSearchKey(verbQuery);
+    if(formKey===verbSearchKey('שֻׁדְרַג'))exactPassive={root:'שדרג',binyan:'pual'};
+    if(formKey===verbSearchKey('תֹּעַד'))exactPassive={root:'תעד',binyan:'pual'};
+   }
+   if(section==='examples'&&isDocumentedPual(exampleRecord))d=documentedExamples;
+   else if(section==='examples'&&isUpgradedPual(exampleRecord))d=upgradedExamples;
+   else if(section==='examples'&&norm(q)==='לתכנת')d=programmingExamples;
+   else d=await generate(section,section==='examples'?passiveExampleTopic(exampleRecord,q):verbQuery,target||exactPassive||
+    (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null));
   }
   if(section==='verbs'){
    if(target&&(d.binyan!==target.binyan||d.topic.he.normalize('NFC').trim()!==target.he.normalize('NFC').trim())){
@@ -549,11 +679,11 @@ async function action(kind,target){
    }
    if(!await saveVerbs(d,requestSerial))return false;
    pending=null;
-   note('Таблица сохранена в личном списке.');
+   note(({ru:'Таблица сохранена в Личном списке.',uk:'Таблицю збережено в Особистому списку.',en:'Table saved to your Personal List.'})[lang()]);
    return true;
   }
   if(section==='examples'){
-   await saveExamples(d,q,exampleRecord);
+   await saveExamples(d,exampleRecord);
    pending=null;
    note('');
    return true;
@@ -596,7 +726,7 @@ window.addEventListener('click',function(e){
     var legacy=JSON.parse(localStorage.getItem(exampleKey)||'{}');
     [picked.base,picked.data.infinitive.he,...['ru','uk','en'].map(function(lang){return picked.data.infinitive[lang];})].forEach(function(k){delete legacy[norm(k)];});
     localStorage.setItem(exampleKey,JSON.stringify(legacy));
-    if(selectedExample===picked&&mode()==='examples')showExamples([],picked.data.infinitive[lang()]);
+    if(selectedExample===picked&&mode()==='examples')showExamples([],picked);
    }).catch(function(error){note(error.message);});
   }
   return;
@@ -1304,10 +1434,10 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    if(!he)c.disabled=true;
    w.append(c);
   }
-function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=conjugation(b.he),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
+function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=conjugation(b.he),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
 function list(){
  var w=workspace();w.replaceChildren();listing=true;
- var h=document.createElement('div');h.className='roots-db-title';h.textContent=tr('В базе данных:','У базі даних:','In the database:');w.append(h);
+ var h=document.createElement('div');h.className='roots-db-title';h.textContent=tr('Личный список','У базі даних:','In the database:');w.append(h);
  var entries=all().sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0)});
  if(!entries.length){var note=document.createElement('div');note.className='roots-db-title';note.textContent=tr('В базе пока нет глаголов','У базі поки немає дієслів','No saved verbs');w.append(note);return}
  entries.forEach(function(r,i){
@@ -1326,7 +1456,7 @@ window.__showPersonalRootSelection=function(record){
  el('verbSearch').value=selected;
  document.body.classList.remove('roots-page-collapsed','roots-conjugation-open');
  var w=workspace();w.replaceChildren();var title=document.createElement('h2');
- title.className='roots-selected-word';title.textContent=record.data.infinitive[lang()]||selected;w.append(title);
+ title.className='roots-selected-word';title.textContent=window.__personalRootHeading(lang())||selected;w.append(title);
 };
  // Open the exact saved conjugation in the ordinary Conjugations section.
  // Preserve the roots selection for the explicit return action.
@@ -1923,7 +2053,7 @@ window.verbsTableCache = (function(){
 </script>
 <style id="database-clean-style">#sortPop{display:none!important}#verbsSavedOverlay{display:none;position:relative;z-index:1;background:white;overflow:visible;padding:2px 0 20px;box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;text-align:center}#verbsSavedOverlay.open{display:block}body.hebrew-roots-mode #verbsPanel.database-list-open > #verbsSavedOverlay.open{display:block!important}#verbsPanel.database-list-open #conjScreen,#verbsPanel.database-list-open #hebrewRootsWorkspace,#verbsPanel.database-list-open #independentExamplesScreen{display:none!important}#verbsSavedOverlay .db-head{position:relative;background:#fff;display:flex;justify-content:center;align-items:center;padding:0 34px 3px;border-bottom:1px solid #ddd;z-index:2}#verbsSavedOverlay #dbRows{max-width:440px;margin:0 auto}#verbsSavedOverlay .db-item{position:relative;margin:0 0 4px;text-align:center;border-bottom:1px solid #ddd}#verbsSavedOverlay .db-tr{background:#d9d9d9;color:#111;font-size:21px;font-weight:600;line-height:1.15;padding:2px 35px}#verbsSavedOverlay .db-he{color:#111;font-size:29px;font-weight:700;line-height:1.15;padding:1px 35px}#verbsSavedOverlay .db-item.featured .db-tr{background:#ffe0e0;color:#b00000}#verbsSavedOverlay .db-item.featured .db-he{color:#b00000}#verbsSavedOverlay .db-delete{position:absolute;right:0;top:50%;transform:translateY(-50%);background:#fff;border:0;color:#b00000;font-size:25px;min-width:30px;cursor:pointer}</style><style id="database-title-locale-robust">
 #verbsSavedOverlay #dbTitle{font-size:0!important;line-height:1.15!important}
-#verbsSavedOverlay #dbTitle::after{font-size:22px!important;font-weight:900!important;content:"В базе данных:"}
+#verbsSavedOverlay #dbTitle::after{font-size:22px!important;font-weight:900!important;content:"Личный список"}
 html[lang="uk"] #verbsSavedOverlay #dbTitle::after{content:"У базі даних:"}
 html[lang="en"] #verbsSavedOverlay #dbTitle::after{content:"In the database:"}
 </style>
@@ -1999,7 +2129,7 @@ html[lang="en"] #verbsSavedOverlay #dbTitle::after{content:"In the database:"}
 </script>
 <style id="compact-present-wrap-20261010">#conjScreen .conj-row-card .form-translation{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow:visible!important;text-overflow:clip!important;height:auto!important;max-height:none!important;line-height:1.3!important;padding:5px 7px!important}#conjScreen .conj-row-card{height:auto!important;overflow:hidden!important}</style><style id="independent-examples-style">
 .reference-section:nth-child(-n+2){cursor:pointer;touch-action:manipulation}
-body.independent-examples-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#independentExamplesScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]){display:none!important}
+body.independent-examples-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#independentExamplesScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]):not(#verb-action-status){display:none!important}
 body.independent-examples-mode #verbsPanel #conjScreen,body.independent-examples-mode #verbsPanel #examplesScreen,body.independent-examples-mode #verbsPanel .verbs-list,body.independent-examples-mode #verbsPanel #infHeader{display:none!important}
 body.independent-examples-mode #verbsPanel #verbSearchWrap{display:block!important}
 #independentExamplesScreen{display:none;width:min(100%,390px);margin:10px auto 20px}
@@ -2015,7 +2145,7 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
 (function(){
  'use strict';
  var current='', displayed=false;
- var dict={ru:{choose:'Выберите глагол из базы данных',empty:'Введите глагол или его форму',paste:'Вставьте код примеров из ИИ:',invalid:'Не удалось распознать примеры. Ожидается массив examples с полями he, ru, uk, en.'},uk:{choose:'Виберіть дієслово з бази даних',empty:'Введіть дієслово або його форму',paste:'Вставте код прикладів від ШІ:',invalid:'Не вдалося розпізнати приклади. Потрібен масив examples з полями he, ru, uk, en.'},en:{choose:'Choose a verb from the database',empty:'Enter a verb or verb form',paste:'Paste the examples code from AI:',invalid:'Could not read examples. Expected an examples array with he, ru, uk, en.'}};
+ var dict={ru:{choose:'Выберите глагол из Личного списка',empty:'Введите глагол или его форму',paste:'Вставьте код примеров из ИИ:',invalid:'Не удалось распознать примеры. Ожидается массив examples с полями he, ru, uk, en.'},uk:{choose:'Виберіть дієслово з бази даних',empty:'Введіть дієслово або його форму',paste:'Вставте код прикладів від ШІ:',invalid:'Не вдалося розпізнати приклади. Потрібен масив examples з полями he, ru, uk, en.'},en:{choose:'Choose a verb from the database',empty:'Enter a verb or verb form',paste:'Paste the examples code from AI:',invalid:'Could not read examples. Expected an examples array with he, ru, uk, en.'}};
  function lang(){return (document.querySelector('.lang-btn.active')||{}).dataset?.lang||'ru';}
  function tr(k){return (dict[lang()]||dict.ru)[k];}
  function el(id){return document.getElementById(id);}
@@ -2545,7 +2675,9 @@ let currentLang = "ru";
   }
 
   function speakHebrew(text){
-    var clean = cleanHebrewText(text);
+    var clean = cleanHebrewText(text).split(' ').map(function(word){
+      return word.normalize('NFC')==='תֻּעַּד'.normalize('NFC')?'תֹּעַד':word;
+    }).join(' ');
     if (!clean) return false;
     var now = Date.now();
     if (clean === lastSiteSpeakText && (now - lastSiteSpeakTime) < 900) return false;
@@ -6297,13 +6429,33 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     if(endings.some(function(e){return !e;}))return forms.join(', ');
     return forms[0]+' ('+endings.join(', ')+')';
   }
-  function fixedCard(row,l,group,tenseRows,tense){
+  function englishPassivePresent(rows,group){
+    var plural=group.gender==='mp'||group.gender==='fp';
+    var slots=plural?(group.gender==='mp'?[6,7,9]:[6,8,10]):group.gender==='m'?[0,2,4]:[1,3,5];
+    var subjects=plural?['we','you','they']:['I','you',group.gender==='m'?'he':'she'];
+    var auxiliaries=plural?['are','are','are']:['am','are','is'];
+    var fallback=String((rows[group.slot]||{}).en||'').trim();
+    var complements=slots.map(function(slot){
+      var label=String((rows[slot]||{}).en||fallback).trim();
+      return label.replace(/^(?:I|you|he|she|we|they)\s+/i,'')
+        .replace(/^(?:am|are|is)\s+/i,'').trim();
+    });
+    if(complements.some(function(form){return !form||form==='—';}))return '—';
+    if(plural&&complements.every(function(form){return form===complements[0];}))
+      return 'we / you / they are '+complements[0];
+    return subjects.map(function(subject,i){
+      return subject+' '+auxiliaries[i]+' '+complements[i];
+    }).join(' / ');
+  }
+  function fixedCard(row,l,group,tenseRows,tense,binyan){
     row=row||{};
     var form=tense==='present'?compactPresentForms(tenseRows,l,group):String(row[l]||'—').trim();
     var pron=group[l];
     var gender={ru:{m:'м.р.',f:'ж.р.',mp:'м.р., мн.ч.',fp:'ж.р., мн.ч.',p:'мн.ч.'},uk:{m:'ч.р.',f:'ж.р.',mp:'ч.р., мн.',fp:'ж.р., мн.',p:'мн.'},en:{m:'m.',f:'f.',mp:'m., pl.',fp:'f., pl.',p:'pl.'}};
     var mark=gender[l][group.gender];
-    var caption=row.he==='—'||form==='—'?'—':pron+', '+form+(mark?' ('+mark+')':'');
+    var englishPassive=l==='en'&&tense==='present'&&(binyan==='pual'||binyan==='hufal');
+    var caption=englishPassive?englishPassivePresent(tenseRows,group):pron+', '+form;
+    caption=row.he==='—'||form==='—'||caption==='—'?'—':caption+(mark?' ('+mark+')':'');
     return '<div class="conj-row-card"><span class="form-translation">'+esc(caption)+'</span><span class="form-hebrew"><span class="conj-person">'+esc(group.he)+'</span><span class="conj-form">'+esc(row.he||'')+'</span></span></div>';
   }
   function render(record){
@@ -6315,8 +6467,12 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       // Сохраняем порядок форм ровно таким, как он записан в verbsDB.
       // Рабочий аналог не пересортировывает строки при отображении.
       var rows=Array.isArray(d[key])?d[key].slice():[];
+      if(key==='past'&&d.root==='תעד'&&d.binyan==='pual'&&
+       rows[3]?.he?.normalize('NFC')==='תֻּעַּד'.normalize('NFC')){
+        rows[3]={...rows[3],he:'תֹּעַד'};
+      }
       var groups=visibleGroups(key,rows);
-      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
+      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key,d.binyan);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
       return '<section class="tense-block"><div class="tense-name">'+esc(labels[key])+'</div><div class="conj-mobile-list">'+cards+'</div></section>';
     }).join('');
     var grammatical=d.grammaticalInfinitive||inf;
@@ -6405,7 +6561,7 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
 (function(){
 'use strict';
 var btn=document.getElementById('sortBtn');if(!btn)return;
-var panel=document.createElement('section');panel.id='verbsSavedOverlay';panel.setAttribute('aria-label','В базе данных');
+var panel=document.createElement('section');panel.id='verbsSavedOverlay';panel.setAttribute('aria-label','Личный список');
 panel.innerHTML='<div class="db-head"><strong id="dbTitle" style="font-size:22px"></strong></div><div id="dbRows"></div>';
 var searchWrap=document.getElementById('verbSearchWrap');
 var verbsPanel=document.getElementById('verbsPanel');
@@ -6495,7 +6651,7 @@ async function erase(item){
 function append(item,featured){var row=document.createElement('div');row.className='db-item'+(featured?' featured':'');var target=document.createElement('div');target.setAttribute('role','button');target.tabIndex=0;target.style.cursor='pointer';var tr=document.createElement('div');tr.className='db-tr';tr.textContent=item.tr;var he=document.createElement('div');he.className='db-he';he.dir='rtl';he.lang='he';he.textContent=item.he;target.append(tr,he);target.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openRecord(item);});target.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openRecord(item);}});var del=document.createElement('button');del.className='db-delete';del.type='button';del.textContent='−';del.setAttribute('aria-label',({ru:'Удалить глагол',uk:'Видалити дієслово',en:'Delete verb'})[language()]||'Удалить глагол');del.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();erase(item);});row.append(target,del);body.appendChild(row);}
 var marker=document.createElement('div');marker.style.height='1px';
 function next(){var end=Math.min(cursor+25,records.length);while(cursor<end)append(records[cursor++],false);marker.remove();if(cursor<records.length)body.appendChild(marker);else if(watch){watch.disconnect();watch=null;}}
-function render(){if(watch){watch.disconnect();watch=null;}body.replaceChildren();var l=language();title.textContent=({ru:'В базе данных:',uk:'У базі даних:',en:'In the database:'})[l]||'В базе данных:';records=items();cursor=0;var newest=records.reduce(function(a,b){return !a||b.at>a.at?b:a;},null);if(newest&&newest.at){append(newest,true);records=records.filter(function(item){return item!==newest;});}next();if(cursor<records.length&&'IntersectionObserver'in window){watch=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;}))next();},{root:null,rootMargin:'200px'});watch.observe(marker);}}
+function render(){if(watch){watch.disconnect();watch=null;}body.replaceChildren();var l=language();title.textContent=({ru:'Личный список',uk:'У базі даних:',en:'In the database:'})[l]||'Личный список';records=items();cursor=0;var newest=records.reduce(function(a,b){return !a||b.at>a.at?b:a;},null);if(newest&&newest.at){append(newest,true);records=records.filter(function(item){return item!==newest;});}next();if(cursor<records.length&&'IntersectionObserver'in window){watch=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;}))next();},{root:null,rootMargin:'200px'});watch.observe(marker);}}
 function toggleDatabaseList(e){
  if(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
  if(panel.classList.contains('open')){close();return;}
@@ -6507,7 +6663,7 @@ function toggleDatabaseList(e){
  panel.classList.add('open');
  render();
 }
-var dbLabels={ru:{title:'В базе данных:',close:'Закрыть',remove:'Удалить глагол'},uk:{title:'У базі даних:',close:'Закрити',remove:'Видалити дієслово'},en:{title:'In the database:',close:'Close',remove:'Delete verb'}};
+var dbLabels={ru:{title:'Личный список',close:'Закрыть',remove:'Удалить глагол'},uk:{title:'У базі даних:',close:'Закрити',remove:'Видалити дієслово'},en:{title:'In the database:',close:'Close',remove:'Delete verb'}};
 function translateDatabase(){var l=language(),t=dbLabels[l]||dbLabels.ru;btn.setAttribute('aria-label',t.title);panel.setAttribute('aria-label',t.title);panel.querySelectorAll('.db-delete').forEach(function(b){b.setAttribute('aria-label',t.remove);});if(panel.classList.contains('open'))render();else title.textContent=t.title;}
 window.__togglePersonalSavedList=function(){toggleDatabaseList();};
 window.addEventListener('hebrew-personal-storage-ready',function(){if(panel.classList.contains('open'))render();});
@@ -6531,7 +6687,8 @@ window.addEventListener('scroll',function(){if(panel.classList.contains('open')&
  'use strict';
  function lookup(value){
   var records=window.verbsTableCache?.read()||{};
-  return window.__findVerbRecords(records,value)[0]||null;
+  var matches=window.__findVerbRecords(records,value);
+  return matches.length===1?matches[0]:null;
  }
  var last='';
  function open(value){
@@ -6588,7 +6745,7 @@ body.hebrew-roots-mode #verbsPanel #hebrewRootsWorkspace{position:relative;clear
 #hebrewRootsWorkspace .db-item.featured .db-tr{background:#ffe0e0;color:#b00000}
 #hebrewRootsWorkspace .db-item.featured .db-he{color:#b00000}
 
-body.hebrew-roots-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#hebrewRootsWorkspace):not(#conjScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]){display:none!important}
+body.hebrew-roots-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#hebrewRootsWorkspace):not(#conjScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]):not(#verb-action-status){display:none!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #hebrewRootsWorkspace{display:none!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #conjScreen{display:block!important;visibility:visible!important;margin-top:6px!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel > #conjScreen{display:block!important}
@@ -6605,7 +6762,7 @@ body.hebrew-roots-mode #alwaysAiCodeCell{display:flex!important}#hebrewRootsWork
 #hebrewRootsWorkspace .roots-binyan-content{border-bottom:1px solid #ddd;padding:0 0 3px}
 #hebrewRootsWorkspace .roots-binyan-meaning{display:block;background:#d9d9d9;color:#111;font:600 21px/1.15 Arial,Helvetica,sans-serif;padding:2px 6px;margin:0}
 #hebrewRootsWorkspace .roots-binyan-he{display:block;background:#fff;color:#111;font-family:David,'Times New Roman',serif;font-size:34px;font-weight:700;line-height:1.3;padding:4px 6px 5px;direction:rtl;unicode-bidi:isolate;cursor:pointer;text-decoration:none!important}
-#hebrewRootsWorkspace .roots-has-data .roots-binyan-he{color:#075dc1!important;text-decoration:none!important}
+#hebrewRootsWorkspace .roots-has-data .roots-binyan-he,#hebrewRootsWorkspace button.roots-binyan:not(:disabled)>div[lang="he"]{color:#075dc1!important;text-decoration:none!important}
 #hebrewRootsWorkspace .roots-binyan-ai{display:block;color:#0869c9;text-decoration:underline;background:white;border:0;font-size:17px;padding:6px;width:100%;cursor:pointer}
 body.hebrew-roots-mode .reference-section[data-ru="Корни иврита"]{color:#075dc1!important}
 .reference-section[data-ru="Корни иврита"]{cursor:pointer!important;user-select:none;-webkit-user-select:none}
@@ -6732,9 +6889,8 @@ body:not(.independent-examples-mode):not(.hebrew-roots-mode) #verbsPanel.table-o
  function findSaved(query){
   var records;
   try{records=JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}');}catch(e){return null;}
-  return window.__findVerbRecords(records,query).reduce(function(latest,rec){
-   return !latest||Number(rec.createdAt||0)>Number(latest.createdAt||0)?rec:latest;
-  },null);
+  var matches=window.__findVerbRecords(records,query);
+  return matches.length===1?matches[0]:null;
  }
  function openSaved(q){
   var rec=findSaved(q);if(!rec||typeof window.openSavedVerbRecord!=='function')return false;

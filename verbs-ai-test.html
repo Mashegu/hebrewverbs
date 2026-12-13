@@ -679,7 +679,7 @@ async function action(kind,target){
    }
    if(!await saveVerbs(d,requestSerial))return false;
    pending=null;
-   note('Таблица сохранена в Личном списке.');
+   note(({ru:'Таблица сохранена в Личном списке.',uk:'Таблицю збережено в Особистому списку.',en:'Table saved to your Personal List.'})[lang()]);
    return true;
   }
   if(section==='examples'){
@@ -6429,13 +6429,33 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     if(endings.some(function(e){return !e;}))return forms.join(', ');
     return forms[0]+' ('+endings.join(', ')+')';
   }
-  function fixedCard(row,l,group,tenseRows,tense){
+  function englishPassivePresent(rows,group){
+    var plural=group.gender==='mp'||group.gender==='fp';
+    var slots=plural?(group.gender==='mp'?[6,7,9]:[6,8,10]):group.gender==='m'?[0,2,4]:[1,3,5];
+    var subjects=plural?['we','you','they']:['I','you',group.gender==='m'?'he':'she'];
+    var auxiliaries=plural?['are','are','are']:['am','are','is'];
+    var fallback=String((rows[group.slot]||{}).en||'').trim();
+    var complements=slots.map(function(slot){
+      var label=String((rows[slot]||{}).en||fallback).trim();
+      return label.replace(/^(?:I|you|he|she|we|they)\s+/i,'')
+        .replace(/^(?:am|are|is)\s+/i,'').trim();
+    });
+    if(complements.some(function(form){return !form||form==='—';}))return '—';
+    if(plural&&complements.every(function(form){return form===complements[0];}))
+      return 'we / you / they are '+complements[0];
+    return subjects.map(function(subject,i){
+      return subject+' '+auxiliaries[i]+' '+complements[i];
+    }).join(' / ');
+  }
+  function fixedCard(row,l,group,tenseRows,tense,binyan){
     row=row||{};
     var form=tense==='present'?compactPresentForms(tenseRows,l,group):String(row[l]||'—').trim();
     var pron=group[l];
     var gender={ru:{m:'м.р.',f:'ж.р.',mp:'м.р., мн.ч.',fp:'ж.р., мн.ч.',p:'мн.ч.'},uk:{m:'ч.р.',f:'ж.р.',mp:'ч.р., мн.',fp:'ж.р., мн.',p:'мн.'},en:{m:'m.',f:'f.',mp:'m., pl.',fp:'f., pl.',p:'pl.'}};
     var mark=gender[l][group.gender];
-    var caption=row.he==='—'||form==='—'?'—':pron+', '+form+(mark?' ('+mark+')':'');
+    var englishPassive=l==='en'&&tense==='present'&&(binyan==='pual'||binyan==='hufal');
+    var caption=englishPassive?englishPassivePresent(tenseRows,group):pron+', '+form;
+    caption=row.he==='—'||form==='—'||caption==='—'?'—':caption+(mark?' ('+mark+')':'');
     return '<div class="conj-row-card"><span class="form-translation">'+esc(caption)+'</span><span class="form-hebrew"><span class="conj-person">'+esc(group.he)+'</span><span class="conj-form">'+esc(row.he||'')+'</span></span></div>';
   }
   function render(record){
@@ -6447,12 +6467,19 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       // Сохраняем порядок форм ровно таким, как он записан в verbsDB.
       // Рабочий аналог не пересортировывает строки при отображении.
       var rows=Array.isArray(d[key])?d[key].slice():[];
+      if(d.root==='תכנת'&&d.binyan==='piel'){
+        var correction={past:[5,'תִּכְנַתְנוּ'],future:[7,'תְּתַכְנֵתְנָה'],imperative:[3,'תַּכְנֵתְנָה']}[key];
+        if(correction&&rows[correction[0]]){
+          var slot=correction[0];
+          rows[slot]={...rows[slot],he:correction[1]};
+        }
+      }
       if(key==='past'&&d.root==='תעד'&&d.binyan==='pual'&&
        rows[3]?.he?.normalize('NFC')==='תֻּעַּד'.normalize('NFC')){
         rows[3]={...rows[3],he:'תֹּעַד'};
       }
       var groups=visibleGroups(key,rows);
-      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
+      var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key,d.binyan);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
       return '<section class="tense-block"><div class="tense-name">'+esc(labels[key])+'</div><div class="conj-mobile-list">'+cards+'</div></section>';
     }).join('');
     var grammatical=d.grammaticalInfinitive||inf;

@@ -76,6 +76,41 @@ var trialHelp={
     ]
   ]
 };
+var sectionHelp={
+ ru:{
+  verbs:['Спряжение глаголов',[
+   'Введите глагол на иврите с огласовками или без них либо его перевод в любой форме. Например: לִכְתּוֹב, כתבתי, «писать», «пишет». Нажмите AI, затем «+».'
+  ]],
+  examples:['Примеры',[
+   'Откройте личный список (☰), нажмите на нужный глагол, затем нажмите AI и «+».'
+  ]],
+  roots:['Корни иврита',[
+   'Откройте личный список (☰), нажмите на нужный глагол, затем нажмите AI и «+». В открывшемся списке выберите нужный биньян и нажмите на глагол.'
+  ]]
+ },
+ uk:{
+  verbs:['Відмінювання дієслів',[
+   'Введіть дієслово івритом із нікудом або без нього чи його переклад у будь-якій формі. Наприклад: לִכְתּוֹב, כתבתי, «писати», «пише». Натисніть AI, а потім «+».'
+  ]],
+  examples:['Приклади',[
+   'Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+».'
+  ]],
+  roots:['Корені івриту',[
+   'Відкрийте особистий список (☰), натисніть потрібне дієслово, а потім натисніть AI і «+». У списку, що відкриється, виберіть потрібний біньян і натисніть дієслово.'
+  ]]
+ },
+ en:{
+  verbs:['Verb Conjugation',[
+   'Enter a Hebrew verb with or without vowel marks, or its translation in any form. Examples: לִכְתּוֹב, כתבתי, “write”, “writes”. Press AI, then “+”.'
+  ]],
+  examples:['Examples',[
+   'Open your Personal List (☰), select the verb you want, then press AI and “+”.'
+  ]],
+  roots:['Hebrew Roots',[
+   'Open your Personal List (☰), select the verb you want, then press AI and “+”. In the list that opens, choose a binyan and select the verb.'
+  ]]
+ }
+};
 function renderTrialLimits(){
  var limits=el('trial-limits'), help=el('trial-help');
  if(!limits||!help)return;
@@ -85,8 +120,10 @@ function renderTrialLimits(){
   limits.textContent=labels[0]+' '+remainingTrial.additions+' / 3';
   limits.hidden=false;
  }
- if(help.lang===language)return;
- var guide=trialHelp[language];
+ var section=trialMode?mode():'';
+ if(help.lang===language&&(!trialMode||help.dataset.section===section))return;
+ var guide=trialMode?sectionHelp[language][section]:trialHelp[language];
+ if(trialMode)help.dataset.section=section;
  el('trial-help-title').textContent=guide[0];
  el('trial-help-steps').replaceChildren(...guide[1].map(function(text){
   var step=document.createElement('li');
@@ -107,9 +144,14 @@ function renderTrialLimits(){
   el('conjScreen')?.replaceChildren();
   window.__currentSavedConjugation=null;
  },true);
- document.addEventListener('DOMContentLoaded',renderTrialLimits);
- document.addEventListener('click',function(event){
-  if(event.target.closest('.lang-btn'))requestAnimationFrame(renderTrialLimits);
+ document.addEventListener('DOMContentLoaded',function(){
+  var helpObserver=new MutationObserver(renderTrialLimits);
+  var classChanges={attributes:true,attributeFilter:['class']};
+  if(trialMode)helpObserver.observe(document.body,classChanges);
+  document.querySelectorAll('.lang-btn[data-lang]').forEach(function(button){
+   helpObserver.observe(button,classChanges);
+  });
+  renderTrialLimits();
  });
 }
 var storageReady=null, selectedExample=null, selectedRootRecord=null, lookupSerial=0;
@@ -1957,7 +1999,7 @@ html[lang="en"] #verbsSavedOverlay #dbTitle::after{content:"In the database:"}
 </script>
 <style id="compact-present-wrap-20261010">#conjScreen .conj-row-card .form-translation{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow:visible!important;text-overflow:clip!important;height:auto!important;max-height:none!important;line-height:1.3!important;padding:5px 7px!important}#conjScreen .conj-row-card{height:auto!important;overflow:hidden!important}</style><style id="independent-examples-style">
 .reference-section:nth-child(-n+2){cursor:pointer;touch-action:manipulation}
-body.independent-examples-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#independentExamplesScreen):not(#verbsSavedOverlay){display:none!important}
+body.independent-examples-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#independentExamplesScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]){display:none!important}
 body.independent-examples-mode #verbsPanel #conjScreen,body.independent-examples-mode #verbsPanel #examplesScreen,body.independent-examples-mode #verbsPanel .verbs-list,body.independent-examples-mode #verbsPanel #infHeader{display:none!important}
 body.independent-examples-mode #verbsPanel #verbSearchWrap{display:block!important}
 #independentExamplesScreen{display:none;width:min(100%,390px);margin:10px auto 20px}
@@ -6546,7 +6588,7 @@ body.hebrew-roots-mode #verbsPanel #hebrewRootsWorkspace{position:relative;clear
 #hebrewRootsWorkspace .db-item.featured .db-tr{background:#ffe0e0;color:#b00000}
 #hebrewRootsWorkspace .db-item.featured .db-he{color:#b00000}
 
-body.hebrew-roots-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#hebrewRootsWorkspace):not(#conjScreen):not(#verbsSavedOverlay){display:none!important}
+body.hebrew-roots-mode #verbsPanel > :not(#verbSearchWrap):not(#alwaysAiCodeCell):not(#hebrewRootsWorkspace):not(#conjScreen):not(#verbsSavedOverlay):not(#trial-help[data-section]){display:none!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #hebrewRootsWorkspace{display:none!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #conjScreen{display:block!important;visibility:visible!important;margin-top:6px!important}
 body.hebrew-roots-mode.roots-conjugation-open #verbsPanel > #conjScreen{display:block!important}

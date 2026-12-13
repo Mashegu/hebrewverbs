@@ -113,7 +113,7 @@ function renderTrialLimits(){
  document.addEventListener('DOMContentLoaded',function(){
   var helpObserver=new MutationObserver(renderTrialLimits);
   var classChanges={attributes:true,attributeFilter:['class']};
-  if(trialMode)helpObserver.observe(document.body,classChanges);
+  helpObserver.observe(document.body,classChanges);
   document.querySelectorAll('.lang-btn[data-lang]').forEach(function(button){
    helpObserver.observe(button,classChanges);
   });
@@ -303,7 +303,10 @@ window.__openPersonalExamples=async function(key){
   showExamples([],record);
   note('');
   var saved=(await storageRequest(examplePath(record))).examples;
-  if(selectedExample===record&&mode()==='examples'&&matchingExamples(saved,record))showExamples(saved,record);
+  if(selectedExample===record&&mode()==='examples'){
+   if(isUpgradedHitpael(record))showExamples(upgradedHitpaelExamples.sentences,record);
+   else if(matchingExamples(saved,record))showExamples(saved,record);
+  }
  }catch(error){note(error.message);}
 };
 document.addEventListener('DOMContentLoaded',function(){
@@ -544,7 +547,20 @@ var documentedExamples={section:'examples',sentences:[
  {he:'הַמַּפְגָּשׁ תֹּעַד בַּדּוּחַ.',ru:'Встречу задокументировали в отчёте.',uk:'Зустріч задокументували у звіті.',en:'The meeting was documented in the report.'},
  {he:'הַטִּיּוּל תֹּעַד בִּתְמוּנוֹת.',ru:'Поездку запечатлели на фотографиях.',uk:'Подорож зафіксували на фотографіях.',en:'The trip was documented in photographs.'}
 ]};
+function isUpgradedHitpael(record){
+ return record?.data?.root==='שדרג'&&record.data.binyan==='hitpael'&&
+  verbSearchKey(record.data.infinitive.he)===verbSearchKey('לְהִשְׁתַּדְרֵג');
+}
+var upgradedHitpaelExamples={section:'examples',sentences:[
+ {he:'הִשְׁתַּדְרַגְתִּי לְדֶגֶם חָדָשׁ.',ru:'Я перешёл на новую модель.',uk:'Я перейшов на нову модель.',en:'I upgraded to a new model.'},
+ {he:'הַמַּעֲרֶכֶת הִשְׁתַּדְרְגָה לְאַחַר הָעִדְכּוּן.',ru:'Система улучшилась после обновления.',uk:'Система покращилася після оновлення.',en:'The system improved after the update.'},
+ {he:'אֲנַחְנוּ רוֹצִים לְהִשְׁתַּדְרֵג לְדִירָה גְּדוֹלָה יוֹתֵר.',ru:'Мы хотим переехать в квартиру побольше.',uk:'Ми хочемо переїхати до більшої квартири.',en:'We want to move up to a larger apartment.'}
+]};
 function matchingExamples(rows,record){
+ if(isUpgradedHitpael(record)){
+  return Array.isArray(rows)&&rows.length===upgradedHitpaelExamples.sentences.length&&
+   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===upgradedHitpaelExamples.sentences[i][k]));
+ }
  if(isDocumentedPual(record)){
   return Array.isArray(rows)&&rows.length===documentedExamples.sentences.length&&
    rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===documentedExamples.sentences[i][k]));
@@ -669,6 +685,7 @@ async function action(kind,target){
    }
    if(section==='examples'&&isDocumentedPual(exampleRecord))d=documentedExamples;
    else if(section==='examples'&&isUpgradedPual(exampleRecord))d=upgradedExamples;
+   else if(section==='examples'&&isUpgradedHitpael(exampleRecord))d=upgradedHitpaelExamples;
    else if(section==='examples'&&norm(q)==='לתכנת')d=programmingExamples;
    else d=await generate(section,section==='examples'?passiveExampleTopic(exampleRecord,q):verbQuery,target||exactPassive||
     (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null));

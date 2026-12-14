@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список пользователей — Изучаем иврит</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.45 system-ui,sans-serif}
+main{max-width:780px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:clamp(14px,4vw,24px)}
+a{color:#174797;font-weight:700}
+h1{margin:12px 0 8px;font-size:1.55rem}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid #dfe5ee}
+th{background:#edf2fa;white-space:nowrap}
+td{overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;gap:5px 20px;margin:0 0 12px}
+.trial{color:#174db1}
+.paid{color:#b42318}
+.neutral{color:#46566d}
+.mark{font-size:1.2rem;font-weight:750}
+button{margin-top:12px;margin-inline-end:8px;padding:7px 11px;border:1px solid #215cc5;border-radius:8px;background:#fff;color:#174797;font:inherit;cursor:pointer}
+[hidden],#message:empty{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/registration-test/">Мой аккаунт</a>
+<h1 id="title">Список пользователей</h1>
+<div class="legend">
+ <span class="trial"><strong>✓</strong> Зарегистрировался и открыл пробный режим</span>
+ <span class="paid"><strong>✓</strong> Купил</span>
+</div>
+<p id="message" role="status"></p>
+<div id="list" class="scroll" hidden>
+ <table aria-labelledby="title">
+  <thead><tr><th scope="col">Имя</th><th scope="col">Электронная почта</th><th scope="col">Статус</th></tr></thead>
+  <tbody id="rows"></tbody>
+ </table>
+</div>
+<button id="more" type="button" hidden>Показать ещё</button>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let cursor = null;
+let visiblePages = 1;
+let loading = false;
+const statuses = {
+  registered: {symbol:'—', label:'Зарегистрировался, пробный режим ещё не открыл', style:'neutral'},
+  trial: {symbol:'✓', label:'Зарегистрировался и открыл пробный режим', style:'trial'},
+  paid: {symbol:'✓', label:'Купил', style:'paid'}
+};
+function addRow(user) {
+  const row = document.createElement('tr');
+  row.insertCell().textContent = user.name || '—';
+  row.insertCell().textContent = user.email;
+  const cell = row.insertCell();
+  const status = statuses[user.status] || statuses.registered;
+  cell.textContent = status.symbol;
+  cell.className = 'mark ' + status.style;
+  cell.title = status.label;
+  cell.setAttribute('aria-label', status.label);
+  el('rows').append(row);
+}
+async function load(refresh = false) {
+  if (loading) return;
+  loading = true;
+  el('more').disabled = true;
+  if (!el('rows').children.length) el('message').textContent = 'Загрузка…';
+  try {
+    let next = refresh ? null : cursor;
+    const users = [];
+    const pageLimit = refresh ? visiblePages : 1;
+    for (let page = 0; page < pageLimit; page++) {
+      const url = new URL('/registration-test/account/admin/progress/users', location.origin);
+      if (next !== null) url.searchParams.set('before', next);
+      const response = await fetch(url, {cache:'no-store'});
+      if (response.status === 401 || response.status === 403) {
+        el('rows').replaceChildren();
+        el('list').hidden = el('more').hidden = true;
+        el('message').textContent = 'Войдите в аккаунт администратора.';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      users.push(...data.users);
+      next = data.next;
+      if (next === null) break;
+    }
+    if (refresh) el('rows').replaceChildren();
+    users.forEach(addRow);
+    if (!refresh) visiblePages++;
+    cursor = next;
+    el('list').hidden = !el('rows').children.length;
+    el('more').hidden = cursor === null;
+    el('message').textContent = el('list').hidden ? 'Пользователей пока нет.' : '';
+  } catch {
+    el('message').textContent = 'Не удалось обновить список. Повторим автоматически.';
+  } finally {
+    loading = false;
+    el('more').disabled = false;
+  }
+}
+function refreshIfVisible() {
+  if (document.visibilityState === 'visible') void load(true);
+}
+el('more').addEventListener('click', () => load());
+document.addEventListener('visibilitychange', refreshIfVisible);
+window.setInterval(refreshIfVisible, 15000);
+void load(true);
+</script>
+</body>
+</html>

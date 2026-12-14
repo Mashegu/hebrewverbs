@@ -7,6 +7,15 @@ const trialMode = new URLSearchParams(location.search).get('trial') === '1';
 function personalCacheKey(key) {
   return trialMode ? 'trial:' + key : key;
 }
+const personalPageCache = new Map();
+const personalCache = trialMode ? localStorage : {
+  getItem(key) { return personalPageCache.get(key) ?? null; },
+  setItem(key, value) { personalPageCache.set(key, String(value)); },
+  removeItem(key) { personalPageCache.delete(key); }
+};
+let personalListScope = null;
+window.addEventListener('pageshow', event => { if (!trialMode && event.persisted) location.reload(); });
+
 </script>
 <style id="plus-loading-indicator-20261123">
 #alwaysAiCodeAdd.ai-plus-waiting{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;pointer-events:none!important;cursor:wait!important;}
@@ -123,9 +132,12 @@ function renderTrialLimits(){
 var storageReady=null, selectedExample=null, selectedRootRecord=null, lookupSerial=0;
 async function storageRequest(path,method,body){
  var response=await fetch(storageBase+path,{method:method||'GET',credentials:'same-origin',
-  headers:{...(trialMode?{'X-Hebrewverbs-Mode':'trial'}:{}),...(body?{'Content-Type':'application/json'}:{})},
+  headers:{...(trialMode?{'X-Hebrewverbs-Mode':'trial'}:{}),...(body?{'Content-Type':'application/json'}:{}),...(personalListScope!==null?{'X-Hebrewverbs-List-Scope':personalListScope}:{})},
   ...(body?{body:JSON.stringify(body)}:{})});
  if(!response.ok){
+  if(!trialMode&&personalListScope!==null&&(response.status===409||response.status===401)){
+   location.reload();
+  }
   if(trialMode&&response.status===409){
    var detail=(await response.json()).detail;
    await storageRequest('/verbs');
@@ -140,12 +152,13 @@ async function storageRequest(path,method,body){
 function personalStorage(){
  if(storageReady)return storageReady;
  storageReady=(async function(){
-  if(trialMode&&navigator.locks){
-   await navigator.locks.request('hebrewverbs-trial-session',function(){return storageRequest('/session','POST');});
-  }else await storageRequest('/session','POST');
+  var session=trialMode&&navigator.locks?
+   await navigator.locks.request('hebrewverbs-trial-session',function(){return storageRequest('/session','POST');}):
+   await storageRequest('/session','POST');
+  personalListScope=session.scope??null;
   var server=(await storageRequest('/verbs')).verbs;
-  if(!trialMode&&!localStorage.getItem(migratedKey)){
-   var local=window.verbsTableCache?.read()||{};
+  if(!trialMode&&!session.account&&!localStorage.getItem(migratedKey)){
+   var local=JSON.parse(localStorage.getItem(storageKey)||'{}');
    for(var record of Object.values(local)){
     if(!completeSavedTable(record)||server[record.base])continue;
     await storageRequest('/verbs','PUT',{key:record.base,record:record});
@@ -161,7 +174,7 @@ function personalStorage(){
    }
    localStorage.setItem(migratedKey,'1');
   }
-  localStorage.setItem(storageKey,JSON.stringify(server));
+  personalCache.setItem(storageKey,JSON.stringify(server));
   window.dispatchEvent(new Event('hebrew-personal-storage-ready'));
  })().catch(function(error){storageReady=null;throw error;});
  return storageReady;
@@ -740,9 +753,9 @@ window.addEventListener('click',function(e){
   if(selectedExample){
    var picked=selectedExample;
    storageRequest(examplePath(picked),'DELETE').then(function(){
-    var legacy=JSON.parse(localStorage.getItem(exampleKey)||'{}');
+    var legacy=JSON.parse(personalCache.getItem(exampleKey)||'{}');
     [picked.base,picked.data.infinitive.he,...['ru','uk','en'].map(function(lang){return picked.data.infinitive[lang];})].forEach(function(k){delete legacy[norm(k)];});
-    localStorage.setItem(exampleKey,JSON.stringify(legacy));
+    personalCache.setItem(exampleKey,JSON.stringify(legacy));
     if(selectedExample===picked&&mode()==='examples')showExamples([],picked);
    }).catch(function(error){note(error.message);});
   }
@@ -1391,7 +1404,7 @@ function all(){
  // "Спряжение глаголов" database menu. No built-in or roots-only verbs.
  var m=new Map();
  try{
-  var records=JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}')||{};
+  var records=JSON.parse(personalCache.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}')||{};
   Object.values(records).forEach(function(rec){
    var inf=rec&&rec.data&&rec.data.infinitive;
    if(!inf||!inf.he)return;
@@ -1405,7 +1418,7 @@ function all(){
 
 function get(q){var n=norm(q);return all().find(function(r){return [r.he,r.ru,r.uk,r.en].some(function(x){return norm(x)===n})})||null}
 
-function conjugation(he){var n=String(he||'').normalize('NFC').trim();if(!n)return null;try{var records=JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}');var matches=Object.values(records).filter(function(x){return x&&x.data&&x.data.infinitive&&String(x.data.infinitive.he||'').normalize('NFC').trim()===n});matches.sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0)});return matches[0]||null}catch(e){return null}}
+function conjugation(he){var n=String(he||'').normalize('NFC').trim();if(!n)return null;try{var records=JSON.parse(personalCache.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}');var matches=Object.values(records).filter(function(x){return x&&x.data&&x.data.infinitive&&String(x.data.infinitive.he||'').normalize('NFC').trim()===n});matches.sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0)});return matches[0]||null}catch(e){return null}}
 // Data format and persistent root records are compatible with the analogue.
 var temporaryRootsDB=Object.create(null);
 function cleanRoot(v){return String(v||'').replace(/[\u0591-\u05C7]/g,'').replace(/[^\u05D0-\u05EA]/g,'')}
@@ -1945,8 +1958,8 @@ h1,h2,h3,h4,h5,h6,
 /* Shared local table cache. Never evict before a successful write. */
 window.verbsTableCache = (function(){
   var KEY=personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'), LIMIT=1500;
-  function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return {};}}
-  function persist(all){localStorage.setItem(KEY,JSON.stringify(all));}
+  function read(){try{return JSON.parse(personalCache.getItem(KEY)||'{}')||{};}catch(e){return {};}}
+  function persist(all){personalCache.setItem(KEY,JSON.stringify(all));}
   function touch(base){
     if(!base)return;
     try{var all=read();if(!all[base])return;all[base].lastOpenedAt=Date.now();persist(all);}catch(e){console.warn('LRU touch failed',e);}
@@ -2167,7 +2180,7 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
  function tr(k){return (dict[lang()]||dict.ru)[k];}
  function el(id){return document.getElementById(id);}
  function normalize(v){return String(v||'').normalize('NFKC').toLowerCase().replace(/[\u0591-\u05c7]/g,'').trim();}
- function records(){try{return Object.values(JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}'));}catch(_){return [];}}
+ function records(){try{return Object.values(JSON.parse(personalCache.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}'));}catch(_){return [];}}
  function match(q){var n=normalize(q);if(!n)return null;return records().find(function(rec){var d=rec&&rec.data||{},inf=d.infinitive||{};var vals=[rec.base,inf.he,inf.ru,inf.uk,inf.en];['present','past','future','imperative'].forEach(function(k){(d[k]||[]).forEach(function(r){vals.push(r.he,r.ru,r.uk,r.en);});});return vals.some(function(v){return normalize(v)===n;});})||null;}
  function choose(q){var rec=match(q);var inf=rec&&rec.data&&rec.data.infinitive;current=inf?(inf[lang()]||inf.ru||q):q;var input=el('verbSearch');if(input)input.value=current;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open','examples-open','list-open');var overlay=el('verbsSavedOverlay');if(overlay)overlay.classList.remove('open');var conj=el('conjScreen');if(conj)conj.style.display='none';displayed=false;render([]);}
  function render(rows){var root=el('independentExamplesScreen');if(!root)return;root.replaceChildren();var title=document.createElement('h2');title.className='independent-word';title.textContent=current||'';if(current)root.appendChild(title);if(!rows.length)return;rows.forEach(function(r){var card=document.createElement('div');card.className='example-card';var translation=document.createElement('div');translation.className='example-translation';translation.textContent=r[lang()]||r.ru||'';var hebrew=document.createElement('div');hebrew.className='example-hebrew';hebrew.dir='rtl';hebrew.lang='he';hebrew.textContent=r.he;card.append(translation,hebrew);root.appendChild(card);});}
@@ -2212,7 +2225,7 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
   var rec=match(q), data=rec&&rec.data||{}, inf=data.infinitive||{};
   var keys=[rec&&rec.base,inf.he,inf.ru,inf.uk,inf.en,q].filter(Boolean);
   var storeKey=personalCacheKey('hebrewVerbIndependentExamplesV1Test20261124');
-  function saved(){try{return JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(_){return {};}}
+  function saved(){try{return JSON.parse(personalCache.getItem(storeKey)||'{}')||{};}catch(_){return {};}}
   function existing(){
     var rows=Array.isArray(data.examples)?data.examples:null,db=window.examplesDB||{},stored=saved();
     for(var i=0;!rows&&i<keys.length;i++)rows=stored[normalize(keys[i])]||db[keys[i]]||null;
@@ -2224,7 +2237,7 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
     var rows;
     try{rows=parse(raw);}catch(err){return false;}
     var stored=saved();keys.forEach(function(k){stored[normalize(k)]=rows;});
-    try{localStorage.setItem(storeKey,JSON.stringify(stored));}catch(_){notice('Не удалось сохранить примеры в браузере.');return true;}
+    try{personalCache.setItem(storeKey,JSON.stringify(stored));}catch(_){notice('Не удалось сохранить примеры в браузере.');return true;}
     show(rows);return true;
   }
   // Read the copied AI answer, never silently parse an old hidden textarea.
@@ -4200,7 +4213,7 @@ dbTemplate()
 
   function loadLocalRecords(){
     try{
-      var all = JSON.parse(localStorage.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C")) || "{}");
+      var all = JSON.parse(personalCache.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C")) || "{}");
       Object.keys(all).forEach(function(k){ applyVerb(all[k]); });
     }catch(e){ console.error("Local load error:", e); }
   }
@@ -4276,7 +4289,7 @@ dbTemplate()
     var q=String(search&&search.value||'').trim();
     if(!q){ if(status)status.textContent=T('nothing'); return; }
     var all={};
-    try{ all=JSON.parse(localStorage.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"))||"{}"); }catch(e){ all={}; }
+    try{ all=JSON.parse(personalCache.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"))||"{}"); }catch(e){ all={}; }
     function norm(v){return String(v||'').toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/^ל/,'').replace(/\s+/g,' ').trim();}
     var nq=norm(q), base='';
     if(q){Object.keys(all).some(function(k){
@@ -4289,7 +4302,7 @@ dbTemplate()
     if(!base){ if(status)status.textContent=T('nothing'); return; }
     var obj=window.verbsDB&&window.verbsDB[base];
     delete all[base];
-    try{localStorage.setItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"),JSON.stringify(all));}catch(e){console.error(e);}
+    try{personalCache.setItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"),JSON.stringify(all));}catch(e){console.error(e);}
     if(window.verbsDB&&obj){Object.keys(window.verbsDB).forEach(function(k){if(k===base||window.verbsDB[k]===obj)delete window.verbsDB[k];});}
     var card=document.querySelector('.verb[data-base="'+CSS.escape(base)+'"]'); if(card)card.remove();
     var screen=document.getElementById('conjScreen'); if(screen)screen.innerHTML='';
@@ -4614,7 +4627,7 @@ dbTemplate()
 
   function loadLocalUserRecords(){
     try{
-      var all=JSON.parse(localStorage.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"))||"{}");
+      var all=JSON.parse(personalCache.getItem(personalCacheKey("hebrewVerbsLocalRecordsTest20261124C"))||"{}");
       Object.keys(all).forEach(function(k){ applyUserRecord(all[k]); });
     }catch(e){ console.error("Local user verbs load error:",e); }
   }
@@ -4878,7 +4891,7 @@ body:not(.independent-examples-mode) #verbsPanel.table-open #conjScreen{display:
     var ai=document.getElementById('aiSuggestBox');
     if(ai){ai.style.display='none';ai.classList.remove('ai-visible','ai-one-button','ai-workflow');ai.classList.add('ai-hidden');}
     panel.scrollTop=0;
-    try{localStorage.setItem(personalCacheKey('lastVerbBase_m39Test20261124C'),card.getAttribute('data-base')||'');}catch(e){}
+    try{personalCache.setItem(personalCacheKey('lastVerbBase_m39Test20261124C'),card.getAttribute('data-base')||'');}catch(e){}
     return true;
   }
 
@@ -6161,13 +6174,13 @@ body:not(.independent-examples-mode) #verbsPanel.table-open #conjScreen{display:
     var l=list();
     if(l&&l.firstElementChild!==card)l.insertBefore(card,l.firstElementChild);
     if(persist!==false){
-      try{localStorage.setItem(STORE,keyOf(card));}catch(_e){}
+      try{personalCache.setItem(STORE,keyOf(card));}catch(_e){}
     }
   }
 
   function restore(){
     var key="";
-    try{key=localStorage.getItem(STORE)||"";}catch(_e){}
+    try{key=personalCache.getItem(STORE)||"";}catch(_e){}
     if(!key)return;
     var card=cards().find(function(x){return keyOf(x)===key;});
     if(card)mark(card,false);
@@ -6619,7 +6632,7 @@ else document.body.appendChild(panel);
 var body=panel.querySelector('#dbRows'),title=panel.querySelector('#dbTitle'),records=[],cursor=0,watch=null;
 function language(){var active=document.querySelector('.lang-btn.active[data-lang]');return active&&active.dataset.lang||document.documentElement.lang||'ru';}
 function clean(s){return String(s||'').replace(/[\u0591-\u05c7]/g,'').replace(/\s+/g,'').trim();}
-function getAll(){try{return JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}')||{};}catch(e){return {};}}
+function getAll(){try{return JSON.parse(personalCache.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}')||{};}catch(e){return {};}}
 function items(){
  var lang=language(),all=getAll();
  return Object.keys(all).map(function(key){
@@ -6690,7 +6703,7 @@ function openRecord(item){
 async function erase(item){
  try{
   await window.hebrewTestPersonalStorage.remove(item.key);
-  var all=getAll();delete all[item.key];localStorage.setItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'),JSON.stringify(all));
+  var all=getAll();delete all[item.key];personalCache.setItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'),JSON.stringify(all));
   if(window.verbsDB)delete window.verbsDB[item.key];
   document.querySelectorAll('#verbsPanel .verb[data-base]').forEach(function(card){if(card.dataset.base===item.key)card.remove();});
   render();
@@ -6936,7 +6949,7 @@ body:not(.independent-examples-mode):not(.hebrew-roots-mode) #verbsPanel.table-o
  function inConjugation(){return !document.body.classList.contains('independent-examples-mode')&&!document.body.classList.contains('hebrew-roots-mode');}
  function findSaved(query){
   var records;
-  try{records=JSON.parse(localStorage.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}');}catch(e){return null;}
+  try{records=JSON.parse(personalCache.getItem(personalCacheKey('hebrewVerbsLocalRecordsTest20261124C'))||'{}');}catch(e){return null;}
   var matches=window.__findVerbRecords(records,query);
   return matches.length===1?matches[0]:null;
  }

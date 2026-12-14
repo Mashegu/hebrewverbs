@@ -36,7 +36,7 @@ a,.secondary{color:#174797}
 <label for="code" id="code-label">Код из письма</label>
 <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled>
 </div>
-<button id="submit" type="submit">Получить код</button>
+<button id="submit" type="submit">Создать аккаунт</button>
 <button class="secondary" id="resend" type="button" hidden>Отправить код ещё раз</button>
 </form>
 <button class="secondary" id="toggle" type="button">Уже есть аккаунт? Войти</button>
@@ -47,7 +47,7 @@ a,.secondary{color:#174797}
 const strings = {
   ru: {
     home:'На главную', register:'Регистрация', login:'Вход', name:'Имя', email:'Электронная почта',
-    code:'Код из письма', send:'Получить код', verify:'Подтвердить код', resend:'Отправить код ещё раз',
+    code:'Код из письма', create:'Создать аккаунт', send:'Получить код', verify:'Подтвердить код', resend:'Отправить код ещё раз',
     switchLogin:'Уже есть аккаунт? Войти', switchRegister:'Зарегистрироваться', back:'Назад',
     account:'Ваш аккаунт', admin:'Список пользователей', logout:'Выйти', sent:'Проверьте почту. Код действует 10 минут.',
     invalid_code:'Код неверный или истёк. Проверьте код или запросите новый.',
@@ -57,7 +57,7 @@ const strings = {
   },
   uk: {
     home:'На головну', register:'Реєстрація', login:'Вхід', name:'Ім’я', email:'Електронна пошта',
-    code:'Код із листа', send:'Отримати код', verify:'Підтвердити код', resend:'Надіслати код ще раз',
+    code:'Код із листа', create:'Створити обліковий запис', send:'Отримати код', verify:'Підтвердити код', resend:'Надіслати код ще раз',
     switchLogin:'Уже є обліковий запис? Увійти', switchRegister:'Зареєструватися', back:'Назад',
     account:'Ваш обліковий запис', admin:'Список користувачів', logout:'Вийти', sent:'Перевірте пошту. Код діє 10 хвилин.',
     invalid_code:'Код неправильний або прострочений. Перевірте його або отримайте новий.',
@@ -67,7 +67,7 @@ const strings = {
   },
   en: {
     home:'Home', register:'Registration', login:'Sign in', name:'Name', email:'Email',
-    code:'Email code', send:'Get a code', verify:'Verify code', resend:'Send another code',
+    code:'Email code', create:'Create account', send:'Get a code', verify:'Verify code', resend:'Send another code',
     switchLogin:'Already have an account? Sign in', switchRegister:'Create account', back:'Back',
     account:'Your account', admin:'User list', logout:'Sign out', sent:'Check your email. The code expires in 10 minutes.',
     invalid_code:'The code is incorrect or expired. Check it or request a new one.',
@@ -81,7 +81,7 @@ const lang = Object.hasOwn(strings, requestedLang) ? requestedLang : 'ru';
 const copy = strings[lang];
 document.documentElement.lang = lang;
 const el = id => document.getElementById(id);
-const api = '/api/academy-test/storage/account/';
+const api = '/registration-test/account/';
 let mode = 'register', challenge = null;
 function render(account = null) {
   const signedIn = Boolean(account?.email);
@@ -99,7 +99,7 @@ function render(account = null) {
   el('confirmation').hidden = el('resend').hidden = !confirming;
   el('code').disabled = !confirming;
   el('code').required = confirming;
-  el('submit').textContent = confirming ? copy.verify : copy.send;
+  el('submit').textContent = confirming ? copy.verify : mode === 'register' ? copy.create : copy.send;
   el('toggle').textContent = confirming ? copy.back : mode === 'register' ? copy.switchLogin : copy.switchRegister;
 }
 async function accountRequest(path, payload) {

@@ -83,7 +83,8 @@ const copy = strings[lang];
 document.documentElement.lang = lang;
 const el = id => document.getElementById(id);
 const api = '/registration-test/account/';
-let mode = 'register', challenge = null;
+let mode = new URLSearchParams(location.search).get('mode') === 'login' ? 'login' : 'register';
+let challenge = null;
 function render(account = null) {
   const signedIn = Boolean(account?.email);
   const confirming = Boolean(challenge);

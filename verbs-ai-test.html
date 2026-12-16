@@ -553,11 +553,16 @@ function exampleTenses(record){
     (record.data.imperative||[]).some(row=>/^[א-ת]+$/u.test(norm(row.he))))tenses.push('imperative');
  return tenses;
 }
+function fullyPointedExample(sentence){
+ var words=sentence.normalize('NFC').match(/[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*/gu)||[];
+ return words.length>0&&words.every(word=>/[\u05b0-\u05bb\u05c7]|וּ/u.test(word));
+}
 function matchingExamples(rows,record){
  var tenses=exampleTenses(record);
  return Array.isArray(rows)&&rows.length===tenses.length&&rows.every(function(row,index){
   var tense=tenses[index];
   if(row?.tense!==tense||!['he','ru','uk','en'].every(k=>typeof row[k]==='string'&&row[k].trim()))return false;
+  if(!fullyPointedExample(row.he))return false;
   var forms=new Set((record.data[tense]||[]).map(form=>norm(form.he)).filter(w=>/^[א-ת]+$/u.test(w)));
   return (norm(row.he).match(/[א-ת]+/gu)||[]).some(w=>forms.has(w)||(/^[וש]/u.test(w)&&forms.has(w.slice(1))));
  });
@@ -568,7 +573,14 @@ var writingExamples={section:'examples',sentences:[
  {tense:'future',he:'מָחָר נִכְתֹּב אֶת הַדּוּחַ.',ru:'Завтра мы напишем отчёт.',uk:'Завтра ми напишемо звіт.',en:'Tomorrow we will write the report.'},
  {tense:'imperative',he:'כִּתְבוּ אֶת הַשֵּׁמוֹת שֶׁלָּכֶם.',ru:'Напишите свои имена.',uk:'Напишіть свої імена.',en:'Write your names.'}
 ]};
+var readingExamples={section:'examples',sentences:[
+ {tense:'present',he:'הִיא קוֹרֵאת סֵפֶר מְעַנְיֵן.',ru:'Она читает интересную книгу.',uk:'Вона читає цікаву книжку.',en:'She is reading an interesting book.'},
+ {tense:'past',he:'אֲנִי קָרָאתִי אֶת הַמַּאֲמָר אֶתְמוֹל.',ru:'Я прочитал(а) статью вчера.',uk:'Я прочитав(-ла) статтю вчора.',en:'I read the article yesterday.'},
+ {tense:'future',he:'אֲנַחְנוּ נִקְרָא אֶת הַסֵּפֶר בַּשָּׁבוּעַ הַבָּא.',ru:'Мы прочитаем книгу на следующей неделе.',uk:'Ми прочитаємо книжку наступного тижня.',en:'We will read the book next week.'},
+ {tense:'imperative',he:'קִרְאוּ אֶת הַהוֹרָאוֹת לִפְנֵי שֶׁאַתֶּם מַתְחִילִים.',ru:'Прочитайте инструкции перед тем, как начать.',uk:'Прочитайте інструкції, перш ніж почати.',en:'Read the instructions before you begin.'}
+]};
 async function saveExamples(d,record){
+ if(!d.sentences.every(row=>fullyPointedExample(row.he)))throw Error('Примеры пришли без огласовок');
  if(!matchingExamples(d.sentences,record))throw Error('Сервер вернул примеры с другим глаголом');
  var rows=d.sentences.map(function(r){return {tense:r.tense,he:r.he,ru:r.ru,uk:r.uk,en:r.en}});
  if(selectedExample===record&&mode()==='examples')showExamples(rows,record);
@@ -669,7 +681,8 @@ async function action(kind,target){
     if(formKey===verbSearchKey('שֻׁדְרַג'))exactPassive={root:'שדרג',binyan:'pual'};
     if(formKey===verbSearchKey('תֹּעַד'))exactPassive={root:'תעד',binyan:'pual'};
    }
-   if(section==='examples'&&norm(q)==='לכתוב'&&matchingExamples(writingExamples.sentences,exampleRecord))d=writingExamples;
+   if(section==='examples'&&exampleRecord.data.binyan==='paal'&&norm(exampleRecord.data.root)==='כתב'&&matchingExamples(writingExamples.sentences,exampleRecord))d=writingExamples;
+   else if(section==='examples'&&exampleRecord.data.binyan==='paal'&&norm(exampleRecord.data.root)==='קרא'&&matchingExamples(readingExamples.sentences,exampleRecord))d=readingExamples;
    else d=await generate(section,section==='examples'?passiveExampleTopic(exampleRecord,q):verbQuery,target||exactPassive||
     (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null),section==='examples'?exampleRecord:null);
   }

@@ -2,19 +2,20 @@
 
 <html lang="ru">
 <head>
+<meta charset="utf-8"/>
 <script>
 const trialMode = new URLSearchParams(location.search).get('trial') === '1';
 function personalCacheKey(key) {
   return trialMode ? 'trial:' + key : key;
 }
 const personalPageCache = new Map();
-const personalCache = trialMode ? localStorage : {
+const personalCache = {
   getItem(key) { return personalPageCache.get(key) ?? null; },
   setItem(key, value) { personalPageCache.set(key, String(value)); },
   removeItem(key) { personalPageCache.delete(key); }
 };
 let personalListScope = null;
-window.addEventListener('pageshow', event => { if (!trialMode && event.persisted) location.reload(); });
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
 </script>
 <style id="plus-loading-indicator-20261123">
@@ -135,13 +136,13 @@ async function storageRequest(path,method,body){
   headers:{...(trialMode?{'X-Hebrewverbs-Mode':'trial'}:{}),...(body?{'Content-Type':'application/json'}:{}),...(personalListScope!==null?{'X-Hebrewverbs-List-Scope':personalListScope}:{})},
   ...(body?{body:JSON.stringify(body)}:{})});
  if(!response.ok){
-  if(!trialMode&&personalListScope!==null&&(response.status===409||response.status===401)){
+  var detail=response.status===409?(await response.json()).detail:null;
+  if(personalListScope!==null&&(response.status===401||detail==='Personal list session changed')){
    location.reload();
   }
-  if(trialMode&&response.status===409){
-   var detail=(await response.json()).detail;
+  if(trialMode&&detail==='trial_additions_exhausted'){
    await storageRequest('/verbs');
-   if(detail==='trial_additions_exhausted')throw Error(trialLabels[lang()][1]);
+   throw Error(trialLabels[lang()][1]);
   }
   throw Error('Хранилище: HTTP '+response.status);
  }
@@ -253,7 +254,7 @@ function passiveExampleTopic(record,original){
  var heading=personalVerbHeading(record,'en');
  if(!heading.he||heading.tr==='—')return original;
  var topic=heading.he+' = '+heading.tr+'. Use exactly '+heading.he+
-  ' as the passive past verb in every Hebrew sentence.';
+  ' as the reference form; preserve the passive meaning.';
  return topic.length<=120?topic:original;
 }
 async function showSavedRoot(record,rootList){
@@ -317,8 +318,7 @@ window.__openPersonalExamples=async function(key){
   note('');
   var saved=(await storageRequest(examplePath(record))).examples;
   if(selectedExample===record&&mode()==='examples'){
-   if(isUpgradedHitpael(record))showExamples(upgradedHitpaelExamples.sentences,record);
-   else if(matchingExamples(saved,record))showExamples(saved,record);
+   if(matchingExamples(saved,record))showExamples(saved,record);
   }
  }catch(error){note(error.message);}
 };
@@ -473,8 +473,8 @@ function validate(d,section){
  }else if(!Array.isArray(d.entries)||!d.entries.length)throw Error('Нет записей корня');
  return d;
 }
-async function generate(section,q,target){
- var res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:section,topic:section==='verbs'?cleanVerbInput(q):q,level:'beginner',test_namespace:section==='verbs'?'analogtest20261125':section==='examples'?'trial-examples-v1':'test20261124',...(target?{binyan:target.binyan,root:target.root}: {})})});
+async function generate(section,q,target,exampleRecord){
+ var res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:section,topic:section==='verbs'?cleanVerbInput(q):q,level:'beginner',test_namespace:section==='verbs'?'analogtest20261125':section==='examples'?'trial-examples-v2':'test20261124',...(target?{binyan:target.binyan,root:target.root}: {}),...(exampleRecord?{binyan:exampleRecord.data.binyan,root:exampleRecord.data.root,example_imperative:exampleTenses(exampleRecord).includes('imperative')}: {})})});
  if(!res.ok)throw Error('Сервер ответил HTTP '+res.status);
  return validate(await res.json(),section);
 }
@@ -541,63 +541,36 @@ function showExamples(rows,record){
  var q=heading.tr==='—'?heading.he:heading.tr;
  var root=el('independentExamplesScreen');if(!root)throw Error('Экран примеров не готов');
  root.replaceChildren();var title=document.createElement('h2');title.className='independent-word';title.textContent=q||query();root.append(title);
- rows.forEach(function(r){var card=document.createElement('div');card.className='example-card';var tr=document.createElement('div');tr.className='example-translation';tr.textContent=r[lang()]||r.ru;var he=document.createElement('div');he.className='example-hebrew';he.dir='rtl';he.lang='he';he.textContent=r.he;card.append(tr,he);root.append(card)});
+ rows.forEach(function(r){var card=document.createElement('div');card.className='example-card';var tr=document.createElement('div');tr.className='example-translation';var labels={
+ ru:{present:'Настоящее',past:'Прошедшее',future:'Будущее',imperative:'Повелительное'},
+ uk:{present:'Теперішній',past:'Минулий',future:'Майбутній',imperative:'Наказовий спосіб'},
+ en:{present:'Present',past:'Past',future:'Future',imperative:'Imperative'}
+ };var label=labels[lang()][r.tense];tr.textContent=(label?label+' · ':'')+(r[lang()]||r.ru);var he=document.createElement('div');he.className='example-hebrew';he.dir='rtl';he.lang='he';he.textContent=r.he;card.append(tr,he);root.append(card)});
 }
-function isUpgradedPual(record){
- return record?.data?.binyan==='pual'&&record.data.root==='שדרג'&&
-  verbSearchKey(record.data.infinitive.he)===verbSearchKey('שֻׁדְרַג');
+function exampleTenses(record){
+ var tenses=['present','past','future'];
+ if(!['pual','hufal'].includes(record.data.binyan)&&
+    (record.data.imperative||[]).some(row=>/^[א-ת]+$/u.test(norm(row.he))))tenses.push('imperative');
+ return tenses;
 }
-var upgradedExamples={section:'examples',sentences:[
- {he:'הַמַּחְשֵׁב שֻׁדְרַג אֶתְמוֹל.',ru:'Компьютер обновили вчера.',uk:'Комп’ютер оновили вчора.',en:'The computer was upgraded yesterday.'},
- {he:'הַצִּיּוּד שֻׁדְרַג לִפְנֵי תְּחִלַּת הַקּוּרְס.',ru:'Оборудование модернизировали перед началом курса.',uk:'Обладнання модернізували перед початком курсу.',en:'The equipment was upgraded before the course began.'},
- {he:'הָאֲתָר שֻׁדְרַג כְּדֵי שֶׁיַּעֲבֹד מַהֵר יוֹתֵר.',ru:'Сайт обновили, чтобы он работал быстрее.',uk:'Сайт оновили, щоб він працював швидше.',en:'The website was upgraded so it would run faster.'}
-]};
-function isDocumentedPual(record){
- return record?.data?.root==='תעד'&&record.data.binyan==='pual';
-}
-var documentedExamples={section:'examples',sentences:[
- {he:'הָאֵירוּעַ תֹּעַד בַּמַּצְלֵמָה.',ru:'Событие было зафиксировано камерой.',uk:'Подію зафіксувала камера.',en:'The event was captured on camera.'},
- {he:'הַמַּפְגָּשׁ תֹּעַד בַּדּוּחַ.',ru:'Встречу задокументировали в отчёте.',uk:'Зустріч задокументували у звіті.',en:'The meeting was documented in the report.'},
- {he:'הַטִּיּוּל תֹּעַד בִּתְמוּנוֹת.',ru:'Поездку запечатлели на фотографиях.',uk:'Подорож зафіксували на фотографіях.',en:'The trip was documented in photographs.'}
-]};
-function isUpgradedHitpael(record){
- return record?.data?.root==='שדרג'&&record.data.binyan==='hitpael'&&
-  verbSearchKey(record.data.infinitive.he)===verbSearchKey('לְהִשְׁתַּדְרֵג');
-}
-var upgradedHitpaelExamples={section:'examples',sentences:[
- {he:'הִשְׁתַּדְרַגְתִּי לְדֶגֶם חָדָשׁ.',ru:'Я перешёл на новую модель.',uk:'Я перейшов на нову модель.',en:'I upgraded to a new model.'},
- {he:'הַמַּעֲרֶכֶת הִשְׁתַּדְרְגָה לְאַחַר הָעִדְכּוּן.',ru:'Система улучшилась после обновления.',uk:'Система покращилася після оновлення.',en:'The system improved after the update.'},
- {he:'אֲנַחְנוּ רוֹצִים לְהִשְׁתַּדְרֵג לְדִירָה גְּדוֹלָה יוֹתֵר.',ru:'Мы хотим переехать в квартиру побольше.',uk:'Ми хочемо переїхати до більшої квартири.',en:'We want to move up to a larger apartment.'}
-]};
 function matchingExamples(rows,record){
- if(isUpgradedHitpael(record)){
-  return Array.isArray(rows)&&rows.length===upgradedHitpaelExamples.sentences.length&&
-   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===upgradedHitpaelExamples.sentences[i][k]));
- }
- if(isDocumentedPual(record)){
-  return Array.isArray(rows)&&rows.length===documentedExamples.sentences.length&&
-   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===documentedExamples.sentences[i][k]));
- }
- if(isUpgradedPual(record)){
-  return Array.isArray(rows)&&rows.length===upgradedExamples.sentences.length&&
-   rows.every((row,i)=>['he','ru','uk','en'].every(k=>row[k]===upgradedExamples.sentences[i][k]));
- }
- var data=record.data;
- var forms=new Set([data.infinitive.he,
-  ...['present','past','future','imperative'].flatMap(t=>(data[t]||[]).map(r=>r.he))
- ].map(norm).filter(w=>/^[א-ת]+$/u.test(w)));
- return Array.isArray(rows)&&rows.length>0&&rows.every(row=>
-  (norm(row.he).match(/[א-ת]+/gu)||[]).some(w=>
-   forms.has(w)||(/^[וש]/u.test(w)&&forms.has(w.slice(1)))));
+ var tenses=exampleTenses(record);
+ return Array.isArray(rows)&&rows.length===tenses.length&&rows.every(function(row,index){
+  var tense=tenses[index];
+  if(row?.tense!==tense||!['he','ru','uk','en'].every(k=>typeof row[k]==='string'&&row[k].trim()))return false;
+  var forms=new Set((record.data[tense]||[]).map(form=>norm(form.he)).filter(w=>/^[א-ת]+$/u.test(w)));
+  return (norm(row.he).match(/[א-ת]+/gu)||[]).some(w=>forms.has(w)||(/^[וש]/u.test(w)&&forms.has(w.slice(1))));
+ });
 }
-var programmingExamples={section:'examples',sentences:[
- {he:'הוּא רוֹצֶה לְתַכְנֵת מִשְׂחָק חָדָשׁ.',ru:'Он хочет запрограммировать новую игру.',uk:'Він хоче запрограмувати нову гру.',en:'He wants to program a new game.'},
- {he:'הִיא צְרִיכָה לְתַכְנֵת אֶת הָרוֹבּוֹט.',ru:'Ей нужно запрограммировать робота.',uk:'Їй потрібно запрограмувати робота.',en:'She needs to program the robot.'},
- {he:'אֶפְשָׁר לְתַכְנֵת אֶת הַמַּעֲרֶכֶת מֵחָדָשׁ.',ru:'Систему можно перепрограммировать.',uk:'Систему можна перепрограмувати.',en:'The system can be reprogrammed.'}
+var writingExamples={section:'examples',sentences:[
+ {tense:'present',he:'הִיא כּוֹתֶבֶת בַּמַּחְבֶּרֶת.',ru:'Она пишет в тетради.',uk:'Вона пише в зошиті.',en:'She writes in her notebook.'},
+ {tense:'past',he:'כָּתַבְתִּי הוֹדָעָה לַשְּׁכֵנָה.',ru:'Я написал(а) сообщение соседке.',uk:'Я написав(-ла) повідомлення сусідці.',en:'I wrote a message to my neighbor.'},
+ {tense:'future',he:'מָחָר נִכְתֹּב אֶת הַדּוּחַ.',ru:'Завтра мы напишем отчёт.',uk:'Завтра ми напишемо звіт.',en:'Tomorrow we will write the report.'},
+ {tense:'imperative',he:'כִּתְבוּ אֶת הַשֵּׁמוֹת שֶׁלָּכֶם.',ru:'Напишите свои имена.',uk:'Напишіть свої імена.',en:'Write your names.'}
 ]};
 async function saveExamples(d,record){
  if(!matchingExamples(d.sentences,record))throw Error('Сервер вернул примеры с другим глаголом');
- var rows=d.sentences.map(function(r){return {he:r.he,ru:r.ru,uk:r.uk,en:r.en}});
+ var rows=d.sentences.map(function(r){return {tense:r.tense,he:r.he,ru:r.ru,uk:r.uk,en:r.en}});
  if(selectedExample===record&&mode()==='examples')showExamples(rows,record);
  await storageRequest(examplePath(record),'PUT',{examples:rows});
 }
@@ -696,12 +669,9 @@ async function action(kind,target){
     if(formKey===verbSearchKey('שֻׁדְרַג'))exactPassive={root:'שדרג',binyan:'pual'};
     if(formKey===verbSearchKey('תֹּעַד'))exactPassive={root:'תעד',binyan:'pual'};
    }
-   if(section==='examples'&&isDocumentedPual(exampleRecord))d=documentedExamples;
-   else if(section==='examples'&&isUpgradedPual(exampleRecord))d=upgradedExamples;
-   else if(section==='examples'&&isUpgradedHitpael(exampleRecord))d=upgradedHitpaelExamples;
-   else if(section==='examples'&&norm(q)==='לתכנת')d=programmingExamples;
+   if(section==='examples'&&norm(q)==='לכתוב'&&matchingExamples(writingExamples.sentences,exampleRecord))d=writingExamples;
    else d=await generate(section,section==='examples'?passiveExampleTopic(exampleRecord,q):verbQuery,target||exactPassive||
-    (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null));
+    (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null),section==='examples'?exampleRecord:null);
   }
   if(section==='verbs'){
    if(target&&(d.binyan!==target.binyan||d.topic.he.normalize('NFC').trim()!==target.he.normalize('NFC').trim())){
@@ -783,7 +753,6 @@ window.addEventListener('click',function(e){
 </script>
 
 <!-- Examples are handled by the built-in shared controls. -->
-<meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="no-referrer" name="referrer"/>
 <meta content="Спряжение глаголов иврита онлайн: таблицы спряжения по временам, формы для всех лиц, примеры с переводом и озвучка. Удобный тренажёр для изучения иврита." name="description"/>

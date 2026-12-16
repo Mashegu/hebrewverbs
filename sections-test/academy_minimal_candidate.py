@@ -53,9 +53,10 @@ class GenerateRequest(BaseModel):
     section: Section
     topic: str = Field(min_length=1, max_length=120)
     level: Level = 'beginner'
-    test_namespace: Literal['test20261124', 'analogtest20261125', 'trial-examples-v1'] | None = None
+    test_namespace: Literal['test20261124', 'analogtest20261125', 'trial-examples-v1', 'trial-examples-v2'] | None = None
     binyan: Literal['paal','nifal','piel','pual','hifil','hufal','hitpael'] | None = None
     root: str | None = Field(default=None, max_length=8)
+    example_imperative: bool = True
 
 # All translations are generated in a single API call, regardless of UI language.
 CONFIG = {
@@ -98,6 +99,8 @@ def _cache_key(req):
         value += ':academy-analog-by-tense-v5'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
+    if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
+        value += json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
@@ -721,12 +724,50 @@ def _complete_test_root_list(data, requested_root):
     return data
 
 
+def _example_tenses(req):
+    tenses = ['present', 'past', 'future']
+    if req.example_imperative and req.binyan not in ('pual', 'hufal'):
+        tenses.append('imperative')
+    return tenses
+
+
+def _varied_example_prompt(req):
+    tenses = ', '.join(_example_tenses(req))
+    return (
+        f'Write exactly one short natural Modern Hebrew sentence for each of these forms, in order: {tenses}. '
+        'Use the requested verb itself in that form, with accurate niqqud. '
+        'Use a different grammatical person or number in each sentence: for example she in the present, '
+        'I in the past, we in the future and a plural addressee in a direct command. '
+        'When the verb is passive, use varied natural subjects and keep its passive meaning. '
+        'Vary the situations and vocabulary. Translate each sentence into Russian, Ukrainian and English, '
+        'preserving the tense, person and imperative meaning. Use JSON with section set to examples and '
+        'sentences containing objects with tense, he, ru, uk and en. Use the exact English tense keys above.'
+    )
+
+
+def _validate_varied_examples(data, req):
+    if not isinstance(data, dict) or data.get('section') != 'examples':
+        raise ValueError('Expected examples')
+    rows = data.get('sentences')
+    tenses = _example_tenses(req)
+    if not isinstance(rows, list) or len(rows) != len(tenses):
+        raise ValueError('Unexpected number of examples')
+    for index, (row, tense) in enumerate(zip(rows, tenses)):
+        _text_fields(row, f'sentences[{index}]')
+        if row.get('tense') != tense:
+            raise ValueError(f'Expected a {tense} example')
+    if len({unicodedata.normalize('NFC', row['he'].strip()) for row in rows}) != len(rows):
+        raise ValueError('Repeated example sentences')
+    return data
+
+
 async def _generate_paid(req: GenerateRequest, cache_key: str):
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         raise HTTPException(status_code=503, detail='AI service not configured')
+    varied_examples = req.section == 'examples' and req.test_namespace == 'trial-examples-v2'
     quick_examples = req.section == 'examples' and req.test_namespace == 'trial-examples-v1'
-    client = AsyncOpenAI(api_key=key, timeout=35.0 if quick_examples else 90.0 if req.section == 'examples' or (req.test_namespace and req.section == 'roots') else 25.0, max_retries=0)
+    client = AsyncOpenAI(api_key=key, timeout=35.0 if quick_examples or varied_examples else 90.0 if req.section == 'examples' or (req.test_namespace and req.section == 'roots') else 25.0, max_retries=0)
     try:
         if req.section == 'verbs':
             verbs_client = AsyncOpenAI(api_key=key, timeout=180.0, max_retries=0)
@@ -735,16 +776,17 @@ async def _generate_paid(req: GenerateRequest, cache_key: str):
             model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1') if req.test_namespace and req.section == 'roots' else os.getenv('HEBREWVERBS_AI_MODEL', 'gpt-4o-mini'),
             temperature=0.3,
             response_format={'type': 'json_object'},
-            max_tokens=950 if quick_examples else 12000,
+            max_tokens=1400 if varied_examples else 950 if quick_examples else 12000,
             messages=[
-                {'role': 'system', 'content': (
+                {'role': 'system', 'content': _varied_example_prompt(req) if varied_examples else (
                     'Generate exactly three short, natural Modern Hebrew example sentences using the requested verb. '
                     'Use accurate niqqud and translate each into Russian, Ukrainian and English. '
                     'Return only a JSON object with section set to examples and sentences containing three objects. '
                     'Each sentence must contain only he, ru, uk and en strings. Do not include word-by-word analysis.'
                     if quick_examples else _instructions(req.section, req.level, passive_roots=bool(req.test_namespace and req.section=='roots'))
                 )},
-                {'role': 'user', 'content': f'Topic: {req.topic}' + (f'. Required root: {req.root}' if req.section=='roots' and req.root else '')},
+                {'role': 'user', 'content': f'Topic: {req.topic}' + (f'. Required root: {req.root}' if req.section=='roots' and req.root else '')
+                 + (f'. Required binyan: {req.binyan}. Root: {req.root}.' if varied_examples and req.binyan and req.root else '')},
             ],
         )
         raw = response.choices[0].message.content
@@ -849,7 +891,9 @@ async def _generate_paid(req: GenerateRequest, cache_key: str):
             )
             data['forms'] = [collected[key] for key in order]
         test_roots = bool(req.test_namespace and req.section=='roots')
-        if quick_examples:
+        if varied_examples:
+            data = _validate_varied_examples(data, req)
+        elif quick_examples:
             if data.get('section') != 'examples' or not isinstance(data.get('sentences'), list) or len(data['sentences']) != 3:
                 raise ValueError('Expected three trial examples')
             for index, sentence in enumerate(data['sentences']):

@@ -7,6 +7,7 @@ import threading
 import hashlib
 import asyncio
 import unicodedata
+import re
 from exercise_templates import EXERCISE_TEMPLATES
 
 # Independent rotation for each exercise category.
@@ -100,7 +101,7 @@ def _cache_key(req):
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
-        value += json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
+        value += ':pointed-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
@@ -735,7 +736,8 @@ def _varied_example_prompt(req):
     tenses = ', '.join(_example_tenses(req))
     return (
         f'Write exactly one short natural Modern Hebrew sentence for each of these forms, in order: {tenses}. '
-        'Use the requested verb itself in that form, with accurate niqqud. '
+        'Use the requested verb itself in that form. Write EVERY Hebrew word with full accurate niqqud, '
+        'including pronouns, articles and prepositions. Use common short words and avoid abbreviations. '
         'Use a different grammatical person or number in each sentence: for example she in the present, '
         'I in the past, we in the future and a plural addressee in a direct command. '
         'When the verb is passive, use varied natural subjects and keep its passive meaning. '
@@ -743,6 +745,12 @@ def _varied_example_prompt(req):
         'preserving the tense, person and imperative meaning. Use JSON with section set to examples and '
         'sentences containing objects with tense, he, ru, uk and en. Use the exact English tense keys above.'
     )
+
+
+def _fully_pointed_sentence(sentence):
+    words = re.findall(r'[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*',
+                       unicodedata.normalize('NFC', sentence))
+    return bool(words) and all(re.search(r'[\u05b0-\u05bb\u05c7]|וּ', word) for word in words)
 
 
 def _validate_varied_examples(data, req):
@@ -754,6 +762,8 @@ def _validate_varied_examples(data, req):
         raise ValueError('Unexpected number of examples')
     for index, (row, tense) in enumerate(zip(rows, tenses)):
         _text_fields(row, f'sentences[{index}]')
+        if not _fully_pointed_sentence(row['he']):
+            raise ValueError(f'sentences[{index}]: missing Hebrew vowel marks')
         if row.get('tense') != tense:
             raise ValueError(f'Expected a {tense} example')
     if len({unicodedata.normalize('NFC', row['he'].strip()) for row in rows}) != len(rows):
@@ -773,7 +783,7 @@ async def _generate_paid(req: GenerateRequest, cache_key: str):
             verbs_client = AsyncOpenAI(api_key=key, timeout=180.0, max_retries=0)
             return await asyncio.wait_for(_generate_verbsdb(req, cache_key, verbs_client), timeout=360.0 if req.test_namespace else 190.0)
         response = await client.chat.completions.create(
-            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1') if req.test_namespace and req.section == 'roots' else os.getenv('HEBREWVERBS_AI_MODEL', 'gpt-4o-mini'),
+            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1') if varied_examples or (req.test_namespace and req.section == 'roots') else os.getenv('HEBREWVERBS_AI_MODEL', 'gpt-4o-mini'),
             temperature=0.3,
             response_format={'type': 'json_object'},
             max_tokens=1400 if varied_examples else 950 if quick_examples else 12000,

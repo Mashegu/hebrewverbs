@@ -257,9 +257,20 @@ function passiveExampleTopic(record,original){
   ' as the reference form; preserve the passive meaning.';
  return topic.length<=120?topic:original;
 }
+function correctReadingRoot(rootList){
+ if(rootKey(rootList.root)!=='קרא')return rootList;
+ var bins=rootList.bins.filter(bin=>!(bin.id==='pual'&&norm(bin.he)==='נקרא'));
+ var hufal={id:'hufal',he:'הֻקְרָא',ru:'был прочитан вслух',
+  uk:'був прочитаний уголос',en:'was read aloud',past_translation:true};
+ var index=bins.findIndex(bin=>bin.id==='hufal');
+ if(index<0)bins.push(hufal);
+ else if(Object.keys(hufal).some(key=>bins[index][key]!==hufal[key]))bins[index]=hufal;
+ else if(bins.length===rootList.bins.length)return rootList;
+ return {...rootList,bins:bins};
+}
 async function showSavedRoot(record,rootList){
  if(!rootList||selectedRootRecord!==record||mode()!=='roots')return;
- var complete=includeSelectedBinyan(completeUpgradeRoot(rootList),record);
+ var complete=correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot(rootList),record));
  window.__setTemporaryRootsBinyanim(complete.root,complete.bins);
  var updated=await withPassiveRootTranslations(complete);
  if(updated!==rootList&&selectedRootRecord===record&&mode()==='roots'){
@@ -473,9 +484,21 @@ function validate(d,section){
  }else if(!Array.isArray(d.entries)||!d.entries.length)throw Error('Нет записей корня');
  return d;
 }
+var verbNotFoundCopy={
+ ru:'Не удалось найти глагол. Проверьте написание или попробуйте ввести его на иврите без огласовок. Например, לכתוב или «писать».',
+ uk:'Не вдалося знайти дієслово. Перевірте написання або спробуйте ввести його івритом без позначок голосних. Наприклад, לכתוב або «писати».',
+ en:'We couldn’t find the verb. Check the spelling or try entering it in Hebrew without vowel marks. For example, לכתוב or “to write”.'
+};
 async function generate(section,q,target,exampleRecord){
  var res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:section,topic:section==='verbs'?cleanVerbInput(q):q,level:'beginner',test_namespace:section==='verbs'?'analogtest20261125':section==='examples'?'trial-examples-v2':'test20261124',...(target?{binyan:target.binyan,root:target.root}: {}),...(exampleRecord?{binyan:exampleRecord.data.binyan,root:exampleRecord.data.root,example_imperative:exampleTenses(exampleRecord).includes('imperative')}: {})})});
- if(!res.ok)throw Error('Сервер ответил HTTP '+res.status);
+ if(!res.ok){
+  var error=Error('Сервер ответил HTTP '+res.status);
+  if(section==='verbs'&&res.status===404){
+   var failure=await res.json().catch(()=>null);
+   if(failure?.detail==='verb_not_found')error.code='verb_not_found';
+  }
+  throw error;
+ }
  return validate(await res.json(),section);
 }
 function verbRecord(d){
@@ -614,7 +637,7 @@ async function saveRoots(d,q,record){
   b.he='לְהִקָּרֵא';b.ru='называться';b.uk='називатися';b.en='to be called';
  }});
  if(new Set(bins.map(function(b){return b.he.normalize('NFC').trim()})).size!==bins.length)throw Error('ИИ вернул одинаковый инфинитив для разных биньянов');
- var list=await withPassiveRootTranslations(includeSelectedBinyan(completeUpgradeRoot({root:root,bins:bins}),record));
+ var list=await withPassiveRootTranslations(correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot({root:root,bins:bins}),record)));
  await storageRequest(binyanPath(record),'PUT',list);
  if(selectedRootRecord===record&&mode()==='roots')window.__setTemporaryRootsBinyanim(list.root,list.bins);
 }
@@ -710,7 +733,15 @@ async function action(kind,target){
    note('Биньяны получены.');
   }
   return true;
- }catch(err){pending=null;console.error('Automatic AI:',err);note('Ошибка: '+(err?.message||String(err))+'. Попробуйте ещё раз.');return false;}
+ }catch(err){
+  pending=null;
+  if(err?.code==='verb_not_found')note(verbNotFoundCopy[lang()]);
+  else {
+   console.error('Automatic AI:',err);
+   note('Ошибка: '+(err?.message||String(err))+'. Попробуйте ещё раз.');
+  }
+  return false;
+ }
  finally{stopPlusIndicator();busy=false;}
 }
 window.__generateRootConjugation=function(target){return action('add',target)};

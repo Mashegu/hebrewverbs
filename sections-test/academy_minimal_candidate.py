@@ -457,7 +457,7 @@ async def _generate_test_verbs(req, cache_key, client):
     def obj(properties):
         return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
     string = {'type':'string'}
-    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael']},'infinitive':obj({k:string for k in TRANSLATIONS})})
+    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael','unknown']},'infinitive':obj({k:string for k in TRANSLATIONS})})
     forms_schema = obj({k:{'type':'array','items':string} for k in _VERB_SLOTS})
     labels_schema = obj({k:{'type':'array','items':obj({lang:string for lang in ('ru','uk','en')})} for k in _VERB_SLOTS})
     async def ask(instruction, payload, schema, name):
@@ -500,8 +500,10 @@ async def _generate_test_verbs(req, cache_key, client):
         target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':dict(zip(TRANSLATIONS, (r['infinitive'], *meanings)))}
     else:
         target = await ask(
-            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). For учиться / learn / study prefer לִלְמֹד; for учить / teach prefer לְלַמֵּד. Do not confuse these with apprenticeship. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. Do not conjugate yet.',
+            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). For учиться / learn / study prefer לִלְמֹד; for учить / teach prefer לְלַמֵּד. Do not confuse these with apprenticeship. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan},identity_schema,'verb_identity')
+    if target['binyan'] == 'unknown':
+        raise HTTPException(404, detail='verb_not_found')
     inf = target['infinitive']
     _text_fields(inf,'infinitive')
     root = _normalize_lexical_root(target['root'])

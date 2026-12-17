@@ -38,6 +38,12 @@
 <a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html">Сразу перейти к спряжению глаголов</a>
 </div>
 </section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">© <span id="year"></span> <span id="footer-brand">Изучаем иврит</span>
+<address style="font-style:normal;margin-top:10px">
+<strong id="business-contact">Контакты</strong><br>
+<a href="tel:+972523368892">+972 52-336-8892</a><br>
+<a href="mailto:vmus3691@gmail.com">vmus3691@gmail.com</a><br>
+<span id="business-address">Израиль, Беэр-Шева, ул. Минтц 24/13</span>
+</address>
 <p><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Условия использования</a></p>
 </div></footer><script>
 const byId = id => document.getElementById(id);
@@ -82,6 +88,12 @@ let lang = 'ru';
 function setLanguage(next) {
   lang = next;
   document.documentElement.lang = lang;
+  byId('business-contact').textContent = {ru:'Контакты',uk:'Контакти',en:'Contact'}[lang];
+  byId('business-address').textContent = {
+    ru:'Израиль, Беэр-Шева, ул. Минтц 24/13',
+    uk:'Ізраїль, Беер-Шева, вул. Мінц 24/13',
+    en:"Mintz St. 24/13, Be'er Sheva, Israel"
+  }[lang];
   byId('access-price').textContent = accessPriceCopy[lang](accessPriceIls + ' ₪');
   const copy = locales[lang];
   for (const [id, text] of Object.entries(copy)) byId(id).textContent = text;

@@ -37,7 +37,7 @@
 <p class="payment-status" id="payment-status" role="status"></p>
 <a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html">Сразу перейти к спряжению глаголов</a>
 </div>
-</section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">© <span id="year"></span> <span id="footer-brand">Изучаем иврит</span>
+</section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">
 <address style="font-style:normal;margin-top:10px">
 <strong id="business-contact">Контакты</strong><br>
 <a href="tel:+972523368892">+972 52-336-8892</a><br>
@@ -104,7 +104,6 @@ function setLanguage(next) {
     url.searchParams.set('lang', lang);
     link.href = url.href;
   }
-  byId('footer-brand').textContent = copy['brand-title'];
   if (byId('payment-status').textContent) byId('payment-status').textContent = paymentUnavailable[lang];
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
@@ -116,6 +115,5 @@ for (const button of document.querySelectorAll('[data-lang]')) {
 byId('payment').addEventListener('click', () => {
   byId('payment-status').textContent = paymentUnavailable[lang];
 });
-byId('year').textContent = new Date().getFullYear();
 setLanguage('ru');
 </script></body></html>

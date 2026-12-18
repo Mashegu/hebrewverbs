@@ -364,7 +364,37 @@ window.__lookupAcademicSearch=async function(value,generateIfMissing){
   if(generateIfMissing)await action('add');
  }catch(error){console.error(error);}
 };
+function isReadAloudHufal(data){
+ return data?.binyan==='hufal'&&norm(data.root)==='קרא';
+}
+function correctedReadAloudRecord(record){
+ var data=record?.data;
+ if(!isReadAloudHufal(data))return record;
+ var forms={
+  present:['מֻקְרָא','מֻקְרֶאת','מֻקְרָא','מֻקְרֶאת','מֻקְרָא','מֻקְרֶאת','מֻקְרָאִים','מֻקְרָאִים','מֻקְרָאוֹת','מֻקְרָאִים','מֻקְרָאוֹת'],
+  past:['הֻקְרֵאתִי','הֻקְרֵאתָ','הֻקְרֵאת','הֻקְרָא','הֻקְרְאָה','הֻקְרֵאנוּ','הֻקְרֵאתֶם','הֻקְרֵאתֶן','הֻקְרְאוּ'],
+  future:['אֻקְרָא','תֻּקְרָא','תֻּקְרְאִי','יֻקְרָא','תֻּקְרָא','נֻקְרָא','תֻּקְרְאוּ','תֻּקְרֶאנָה','יֻקְרְאוּ']
+ };
+ var labels={
+  present:{ru:'читают вслух',uk:'читають уголос',en:'read aloud (present passive)'},
+  past:{ru:'был прочитан вслух',uk:'був прочитаний уголос',en:'was read aloud'},
+  future:{ru:'прочитают вслух',uk:'прочитають уголос',en:'will be read aloud'}
+ };
+ var pastFeminine={ru:'была прочитана вслух',uk:'була прочитана уголос',en:'was read aloud'};
+ var pastPlural={ru:'были прочитаны вслух',uk:'були прочитані уголос',en:'were read aloud'};
+ var corrected={...data,infinitive:{...data.infinitive,he:'הֻקְרָא',...labels.past}};
+ Object.keys(forms).forEach(function(tense){
+  if(!Array.isArray(data[tense])||data[tense].length!==forms[tense].length)return;
+  corrected[tense]=data[tense].map(function(row,slot){
+   var translation=tense==='past'?(slot>=5?pastPlural:slot===2||slot===4?pastFeminine:labels.past):labels[tense];
+   return {...row,he:forms[tense][slot],...translation,tr:translation.ru};
+  });
+ });
+ return {...record,data:corrected};
+}
+window.__correctReadAloudRecord=correctedReadAloudRecord;
 function personalVerbHeading(record,language){
+ record=correctedReadAloudRecord(record);
  var d=record?.data||{},inf=d.infinitive||{},grammar=d.grammaticalInfinitive||inf,past=d.past?.[3]||{};
  var passive=d.binyan==='pual'||d.binyan==='hufal'||grammar.he==='—';
  var isHebrew=function(value){return /^[א-תְ-ׇ]+$/u.test(value||'');};
@@ -512,7 +542,7 @@ function verbRecord(d){
  var base=data.grammaticalInfinitive.he==='—'?[d.root,d.binyan,d.topic.he.normalize('NFC')].join(':'):d.topic.he;
   return {base:base,data:data,aliases:[d.topic.he,norm(d.topic.he)],createdAt:Date.now()};
 }
-async function saveVerbs(d,serial){return savePersonalRecord(verbRecord(d),serial);}
+async function saveVerbs(d,serial){return savePersonalRecord(correctedReadAloudRecord(verbRecord(d)),serial);}
 async function showPersonalTable(record,serial){
  if(serial!==lookupSerial||mode()!=='verbs')return false;
  if(!completeSavedTable(record)){
@@ -6515,7 +6545,8 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     var gender={ru:{m:'м.р.',f:'ж.р.',mp:'м.р., мн.ч.',fp:'ж.р., мн.ч.',p:'мн.ч.'},uk:{m:'ч.р.',f:'ж.р.',mp:'ч.р., мн.',fp:'ж.р., мн.',p:'мн.'},en:{m:'m.',f:'f.',mp:'m., pl.',fp:'f., pl.',p:'pl.'}};
     var mark=gender[l][group.gender];
     var englishPassive=l==='en'&&tense==='present'&&(binyan==='pual'||binyan==='hufal');
-    var caption=englishPassive?englishPassivePresent(tenseRows,group):pron+', '+form;
+    var caption=root==='קרא'&&binyan==='hufal'?String(row[l]||'—'):
+      englishPassive?englishPassivePresent(tenseRows,group):pron+', '+form;
     if(l==='ru'&&tense==='present'&&root==='בדק'&&binyan==='nifal'){
       caption=group.gender==='m'?'я прохожу / ты проходишь / он проходит проверку':
         group.gender==='f'?'я прохожу / ты проходишь / она проходит проверку':
@@ -6525,11 +6556,14 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     return '<div class="conj-row-card"><span class="form-translation">'+esc(caption)+'</span><span class="form-hebrew"><span class="conj-person">'+esc(group.he)+'</span><span class="conj-form">'+esc(row.he||'')+'</span></span></div>';
   }
   function render(record){
+    record=window.__correctReadAloudRecord(record);
     var d=record.data,l=lang(),inf=d.infinitive||{},screen=byId('conjScreen'),panel=byId('verbsPanel');
     if(!screen||!panel)throw new Error('На странице нет #conjScreen');
     var names={ru:{present:'Настоящее время',past:'Прошедшее время',future:'Будущее время',imperative:'Повелительное наклонение'},uk:{present:'Теперішній час',past:'Минулий час',future:'Майбутній час',imperative:'Наказовий спосіб'},en:{present:'Present',past:'Past',future:'Future',imperative:'Imperative'}};
     var labels=names[l]||names.ru;
-    var blocks=['present','past','future','imperative'].map(function(key){
+    var readAloud=d.root==='קרא'&&d.binyan==='hufal';
+    var tenses=readAloud?['present','past','future']:['present','past','future','imperative'];
+    var blocks=tenses.map(function(key){
       // Сохраняем порядок форм ровно таким, как он записан в verbsDB.
       // Рабочий аналог не пересортировывает строки при отображении.
       var rows=Array.isArray(d[key])?d[key].slice():[];
@@ -6567,8 +6601,8 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
       var cards=groups?groups.map(function(g){return fixedCard(rows[g.slot],l,g,rows,key,d.binyan,d.root);}).join(''):rows.map(function(r,i){return rowHtml(r,l,key,i);}).join('');
       return '<section class="tense-block"><div class="tense-name">'+esc(labels[key])+'</div><div class="conj-mobile-list">'+cards+'</div></section>';
     }).join('');
-    var grammatical=d.grammaticalInfinitive||inf;
-    screen.innerHTML='<h2 class="conj-title">'+esc(inf[l]||'—')+'</h2><div class="conj-inf-card"><span class="tr">'+esc(grammatical[l]||'—')+'</span><span class="he">'+esc(grammatical.he||record.base)+'</span></div>'+blocks;
+    var grammatical=readAloud?{he:inf.he,[l]:''}:d.grammaticalInfinitive||inf;
+    screen.innerHTML='<h2 class="conj-title">'+esc(inf[l]||'—')+'</h2><div class="conj-inf-card"><span class="tr">'+esc(readAloud?'':grammatical[l]||'—')+'</span><span class="he">'+esc(grammatical.he||record.base)+'</span></div>'+blocks;
     panel.classList.remove('examples-open','manual-open','ai-mode','constructor-ready','list-open');
     panel.classList.add('table-open','analog-table-open');
     var list=document.getElementById('verbsSavedOverlay');

@@ -33,9 +33,9 @@
 <div class="actions">
 <a class="btn primary" id="demo-title" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?trial=1">Попробовать бесплатно</a>
 <p class="access-price" id="access-price"></p>
-<button class="btn" id="payment" type="button">Оплатить и перейти к спряжению глаголов</button>
+<button class="btn" id="payment" type="button" hidden>Оплатить и перейти к спряжению глаголов</button>
 <p class="payment-status" id="payment-status" role="status"></p>
-<a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html">Сразу перейти к спряжению глаголов</a>
+<a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?lang=ru">Сразу перейти к спряжению глаголов</a>
 </div>
 </section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">
 <address style="font-style:normal;margin-top:10px">
@@ -79,7 +79,19 @@ const paymentUnavailable = {
   uk: 'Онлайн-оплата поки недоступна. Можна відкрити дієвідмінювання за посиланням нижче.',
   en: 'Online payment is currently unavailable. Use the link below to open Verb Conjugation.'
 };
-const accessPriceIls = 100;
+let accessPriceIls = null;
+const freeAccessCopy = {
+  ru: 'Доступ на время тестирования — 0 ₪.',
+  uk: 'Доступ на час тестування — 0 ₪.',
+  en: 'Access during testing — 0 ₪.'
+};
+function renderAccessPrice() {
+  const paid = accessPriceIls !== null && accessPriceIls > 0;
+  byId('access-price').textContent = paid ? accessPriceCopy[lang](accessPriceIls + ' ₪') :
+    accessPriceIls === 0 ? freeAccessCopy[lang] : '';
+  byId('payment').hidden = !paid;
+  if (!paid) byId('payment-status').textContent = '';
+}
 const accessPriceCopy = {
   ru: price => 'Бессрочный доступ за ' + price + '. Разовая оплата.',
   uk: price => 'Безстроковий доступ за ' + price + '. Разова оплата.',
@@ -95,7 +107,7 @@ function setLanguage(next) {
     uk:'Ізраїль, Беер-Шева, вул. Мінц 24/13',
     en:"Mintz St. 24/13, Be'er Sheva, Israel"
   }[lang];
-  byId('access-price').textContent = accessPriceCopy[lang](accessPriceIls + ' ₪');
+  renderAccessPrice();
   const copy = locales[lang];
   for (const [id, text] of Object.entries(copy)) byId(id).textContent = text;
   for (const id of ['register', 'login', 'demo-title', 'verbs']) {
@@ -116,4 +128,12 @@ byId('payment').addEventListener('click', () => {
   byId('payment-status').textContent = paymentUnavailable[lang];
 });
 setLanguage('ru');
+fetch('https://hebrewverbs-api.duckdns.org/registration-test/access-price', {cache: 'no-store'})
+  .then(response => response.ok ? response.json() : null)
+  .then(data => {
+    if (Number.isInteger(data?.amount_ils) && data.amount_ils >= 0) {
+      accessPriceIls = data.amount_ils;
+      renderAccessPrice();
+    }
+  }).catch(() => {});
 </script></body></html>

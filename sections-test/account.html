@@ -34,15 +34,20 @@ a,.secondary{color:#174797}
 <input id="email" name="email" type="email" dir="ltr" autocomplete="username" maxlength="254" required>
 </div>
 <div id="confirmation" hidden>
+<p id="code-reference"></p>
 <label for="code" id="code-label">Код из письма</label>
-<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled>
+<input id="code" name="verification-digits" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" disabled>
 </div>
 <button id="submit" type="submit">Создать аккаунт</button>
 <button class="secondary" id="resend" type="button" hidden>Отправить код ещё раз</button>
 </form>
 <button class="secondary" id="toggle" type="button">Уже есть аккаунт? Войти</button>
 <p id="status" role="status"></p>
-<section id="account" hidden><p id="identity"></p><p id="admin-panel" hidden><a id="admin-link" href="/registration-test/account/admin/progress">Список пользователей</a></p><button id="logout" type="button">Выйти</button></section>
+<section id="account" hidden><p id="identity"></p>
+<div id="author-price" hidden>
+  <p><a href="/registration-test/account/admin/progress">Список пользователей</a></p>
+</div>
+<button id="logout" type="button">Выйти</button></section>
 </main>
 <script>
 const strings = {
@@ -50,7 +55,7 @@ const strings = {
     home:'На главную', register:'Регистрация', login:'Вход', name:'Имя', email:'Электронная почта',
     code:'Код из письма', create:'Создать аккаунт', send:'Получить код', verify:'Подтвердить код', resend:'Отправить код ещё раз',
     switchLogin:'Уже есть аккаунт? Войти', switchRegister:'Зарегистрироваться', back:'Назад',
-    account:'Ваш аккаунт', admin:'Список пользователей', logout:'Выйти', sent:'Проверьте почту. Код действует 10 минут.',
+    account:'Ваш аккаунт', admin:'Список пользователей', logout:'Выйти', sent:'Проверьте почту. Код действует 5 минут.',
     invalid_code:'Код неверный или истёк. Проверьте код или запросите новый.',
     retry_later:'Слишком много запросов. Попробуйте позже.',
     invalid_email:'Проверьте адрес электронной почты.', invalid_name:'Введите имя.',
@@ -60,7 +65,7 @@ const strings = {
     home:'На головну', register:'Реєстрація', login:'Вхід', name:'Ім’я', email:'Електронна пошта',
     code:'Код із листа', create:'Створити обліковий запис', send:'Отримати код', verify:'Підтвердити код', resend:'Надіслати код ще раз',
     switchLogin:'Уже є обліковий запис? Увійти', switchRegister:'Зареєструватися', back:'Назад',
-    account:'Ваш обліковий запис', admin:'Список користувачів', logout:'Вийти', sent:'Перевірте пошту. Код діє 10 хвилин.',
+    account:'Ваш обліковий запис', admin:'Список користувачів', logout:'Вийти', sent:'Перевірте пошту. Код діє 5 хвилин.',
     invalid_code:'Код неправильний або прострочений. Перевірте його або отримайте новий.',
     retry_later:'Забагато запитів. Спробуйте пізніше.',
     invalid_email:'Перевірте адресу електронної пошти.', invalid_name:'Введіть ім’я.',
@@ -70,7 +75,7 @@ const strings = {
     home:'Home', register:'Registration', login:'Sign in', name:'Name', email:'Email',
     code:'Email code', create:'Create account', send:'Get a code', verify:'Verify code', resend:'Send another code',
     switchLogin:'Already have an account? Sign in', switchRegister:'Create account', back:'Back',
-    account:'Your account', admin:'User list', logout:'Sign out', sent:'Check your email. The code expires in 10 minutes.',
+    account:'Your account', admin:'User list', logout:'Sign out', sent:'Check your email. The code expires in 5 minutes.',
     invalid_code:'The code is incorrect or expired. Check it or request a new one.',
     retry_later:'Too many requests. Try again later.',
     invalid_email:'Check your email address.', invalid_name:'Enter your name.',
@@ -83,6 +88,21 @@ const copy = strings[lang];
 document.documentElement.lang = lang;
 const el = id => document.getElementById(id);
 const api = '/registration-test/account/';
+const openLabel = {ru:'Открыть', uk:'Відкрити', en:'Open'}[lang];
+let activeOwner = null;
+function updateOwnerButton() {
+  if (mode !== 'login' || challenge) return;
+  el('submit').textContent = ownerCanOpen() ? openLabel : copy.send;
+}
+function ownerCanOpen() {
+  return mode === 'login' && !challenge && activeOwner?.admin === true &&
+    el('email').value.trim().toLowerCase() === activeOwner.email.trim().toLowerCase();
+}
+function openOwnerAccount() {
+  const url = new URL(api + 'admin/progress', location.origin);
+  url.searchParams.set('lang', lang);
+  location.assign(url.href);
+}
 let mode = new URLSearchParams(location.search).get('mode') === 'login' ? 'login' : 'register';
 let challenge = null;
 function render(account = null) {
@@ -91,7 +111,7 @@ function render(account = null) {
   el('heading').textContent = signedIn ? copy.account : copy[mode];
   document.title = el('heading').textContent;
   el('account').hidden = !signedIn;
-  el('admin-panel').hidden = !account?.admin;
+  el('author-price').hidden = !(signedIn && account.admin === true);
   el('identity').textContent = signedIn ? [account.name, account.email].filter(Boolean).join(' · ') : '';
   el('form').hidden = el('toggle').hidden = signedIn;
   el('details').hidden = confirming;
@@ -102,6 +122,7 @@ function render(account = null) {
   el('code').disabled = !confirming;
   el('code').required = confirming;
   el('submit').textContent = confirming ? copy.verify : mode === 'register' ? copy.create : copy.send;
+  updateOwnerButton();
   el('toggle').textContent = confirming ? copy.back : mode === 'register' ? copy.switchLogin : copy.switchRegister;
 }
 async function accountRequest(path, payload) {
@@ -121,7 +142,17 @@ async function sendCode() {
   });
   challenge = result.challenge;
   el('code').value = '';
-  el('status').textContent = copy.sent;
+  const referenceHint = {
+    ru: 'Откройте письмо с меткой',
+    uk: 'Відкрийте лист із позначкою',
+    en: 'Open the email marked'
+  }[lang];
+  el('code-reference').textContent = result.reference
+    ? referenceHint + ' [' + result.reference + '].'
+    : '';
+  el('status').textContent = result.reference
+    ? copy.sent + ' ' + referenceHint + ' [' + result.reference + '].'
+    : copy.sent;
   render();
   el('code').focus();
 }
@@ -130,21 +161,30 @@ async function handleForm(resend = false) {
   el('status').textContent = '';
   try {
     if (!challenge || resend) {
+      if (!resend && ownerCanOpen()) {
+        openOwnerAccount();
+        return;
+      }
       await sendCode();
     } else {
       const account = await accountRequest('confirm', {challenge, code:el('code').value});
       challenge = null;
       el('form').reset();
-      render(account);
+      if (mode === 'login' && account.admin === true) {
+        openOwnerAccount();
+      } else {
+        render(account);
+      }
     }
   } catch (error) {
+    if (challenge && !resend) el('code').value = '';
     showError(error);
   } finally {
     el('submit').disabled = el('toggle').disabled = el('resend').disabled = false;
   }
 }
 for (const [id, key] of Object.entries({
-  home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend', 'admin-link':'admin'
+  home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend'
 })) el(id).textContent = copy[key];
 el('toggle').addEventListener('click', () => {
   if (challenge) challenge = null;
@@ -153,6 +193,7 @@ el('toggle').addEventListener('click', () => {
   render();
   el(mode === 'register' ? 'name' : 'email').focus();
 });
+el('email').addEventListener('input', updateOwnerButton);
 el('form').addEventListener('submit', event => {event.preventDefault(); void handleForm();});
 el('resend').addEventListener('click', () => void handleForm(true));
 el('logout').addEventListener('click', async () => {
@@ -160,6 +201,7 @@ el('logout').addEventListener('click', async () => {
   el('status').textContent = '';
   try {
     await accountRequest('logout', {});
+    activeOwner = null;
     mode = 'login';
     render();
   } catch (error) {
@@ -169,9 +211,19 @@ el('logout').addEventListener('click', async () => {
   }
 });
 render();
-accountRequest('session').then(account => {
-  if (account.email) render(account);
-}).catch(showError);
+if (new URLSearchParams(location.search).get('mode') === 'login') {
+  accountRequest('session').then(account => {
+    if (!account.email || mode !== 'login' || challenge) return;
+    if (account.admin === true) {
+      activeOwner = account;
+      if (!el('email').value) el('email').value = account.email;
+      updateOwnerButton();
+    } else if (!el('email').value) {
+      render(account);
+    }
+  }).catch(showError);
+}
 </script>
+
 </body>
 </html>

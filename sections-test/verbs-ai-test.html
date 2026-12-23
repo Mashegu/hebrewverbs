@@ -275,9 +275,22 @@ function correctReadingRoot(rootList){
  else if(bins.length===rootList.bins.length)return rootList;
  return {...rootList,bins:bins};
 }
+function correctSewingRoot(rootList){
+ if(rootKey(rootList.root)!=='תפר')return rootList;
+ var bins=rootList.bins.filter(function(bin){
+  if(bin.id!=='hitpael')return true;
+  return !['להתפתר','להתפטר'].includes(norm(bin.he))&&
+    !/уволен|звільнен|fired|dismissed/iu.test([bin.ru,bin.uk,bin.en].join(' '));
+ });
+ if(bins.length===rootList.bins.length)return rootList;
+ if(!bins.some(bin=>bin.id==='paal')){
+  bins.unshift({id:'paal',he:'לִתְפּוֹר',ru:'шить',uk:'шити',en:'to sew'});
+ }
+ return {...rootList,bins:bins};
+}
 async function showSavedRoot(record,rootList){
  if(!rootList||selectedRootRecord!==record||mode()!=='roots')return;
- var complete=correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot(rootList),record));
+ var complete=correctSewingRoot(correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot(rootList),record)));
  window.__setTemporaryRootsBinyanim(complete.root,complete.bins);
  var updated=await withPassiveRootTranslations(complete);
  if(updated!==rootList&&selectedRootRecord===record&&mode()==='roots'){
@@ -783,9 +796,15 @@ async function saveRoots(d,q,record){
   b.he='לְהִקָּרֵא';b.ru='называться';b.uk='називатися';b.en='to be called';
  }});
  if(new Set(bins.map(function(b){return b.he.normalize('NFC').trim()})).size!==bins.length)throw Error('ИИ вернул одинаковый инфинитив для разных биньянов');
- var list=await withPassiveRootTranslations(correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot({root:root,bins:bins}),record)));
+ var list=correctSewingRoot(correctReadingRoot(includeSelectedBinyan(completeUpgradeRoot({root:root,bins:bins}),record)));
+ list=await withPassiveRootTranslations(list);
  await storageRequest(binyanPath(record),'PUT',list);
  if(selectedRootRecord===record&&mode()==='roots')window.__setTemporaryRootsBinyanim(list.root,list.bins);
+}
+function matchesRootConjugation(data,target){
+ var heading=data.topic||data.infinitive;
+ return data.binyan===target.binyan&&rootKey(data.root)===rootKey(target.root)&&
+    (norm(heading?.he)===norm(target.he)||norm(data.grammaticalInfinitive?.he||data.infinitive?.he)===norm(target.he));
 }
 async function action(kind,target){
  if(busy)return false;
@@ -837,18 +856,21 @@ async function action(kind,target){
     }else if(!await savePersonalRecord(votingRecord,requestSerial))return false;
     pending=null;note('');return true;
    }
-   var matches=findVerbRecords(records,q,function(rec){
-    var data=rec.data;
-    return completeSavedTable(rec)&&(!target||(data.binyan===target.binyan&&data.root===target.root));
-   });
-   if(matches.length>1){showVerbChoices(matches);return false;}
-   if(matches.length===1){
-    window.openSavedVerbRecord(matches[0]);
+   var rootMatches=target?Object.values(records).filter(rec=>matchesRootConjugation(rec.data||{},target)):[];
+   var matches=target?rootMatches.filter(completeSavedTable).sort(function(a,b){
+    return Number(b.createdAt||0)-Number(a.createdAt||0);
+   }):findVerbRecords(records,q,completeSavedTable);
+   if(!target&&matches.length>1){showVerbChoices(matches);return false;}
+   if(matches.length){
+    if(target){
+     if(!await showPersonalTable(matches[0],requestSerial))return false;
+    }else window.openSavedVerbRecord(matches[0]);
     pending=null;note('');return true;
    }
    if(trialMode){
     // Allow repairing an older incomplete entry even when no new slots remain.
-    var repair=findVerbRecords(records,q,function(rec){return !completeSavedTable(rec);});
+    var repair=target?rootMatches.filter(rec=>!completeSavedTable(rec)):
+      findVerbRecords(records,q,function(rec){return !completeSavedTable(rec);});
     if(remainingTrial?.additions===0&&!repair.length)throw Error(trialLabels[lang()][1]);
    }
   }
@@ -874,10 +896,14 @@ async function action(kind,target){
     (section==='roots'&&rootRecord.data.root?{root:rootRecord.data.root}:null),section==='examples'?exampleRecord:null);
   }
   if(section==='verbs'){
-   if(target&&(d.binyan!==target.binyan||d.topic.he.normalize('NFC').trim()!==target.he.normalize('NFC').trim())){
+   if(target&&!matchesRootConjugation(d,target)){
     throw Error('Найдена другая форма. Таблица не сохранена.');
    }
-   if(!await saveVerbs(d,requestSerial))return false;
+   var previous=target?rootMatches.find(rec=>!completeSavedTable(rec)):null;
+   if(previous){
+    var record=correctedVotingRecord(correctedReadAloudRecord(verbRecord(d)));
+    if(!await savePersonalRecord({...record,base:previous.base},requestSerial))return false;
+   }else if(!await saveVerbs(d,requestSerial))return false;
    pending=null;
    note(({ru:'Таблица сохранена в Личном списке.',uk:'Таблицю збережено в Особистому списку.',en:'Table saved to your Personal List.'})[lang()]);
    return true;
@@ -1638,7 +1664,7 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    var heading=document.createElement('div');heading.className='roots-binyan-name';heading.textContent=title;c.append(heading);
    var form=document.createElement('div');form.lang='he';form.dir='rtl';form.textContent=he;c.append(form);
    if(meaning&&meaning!==he){var gloss=document.createElement('div');gloss.textContent=meaning;c.append(gloss);}
-   c.onclick=function(e){e.preventDefault();e.stopPropagation();if(he){if(conjugation(he))openConjugation(he);else requestConjugation(he,binyan)}};
+   c.onclick=function(e){e.preventDefault();e.stopPropagation();if(he)void requestConjugation(he,binyan)};
    if(!he)c.disabled=true;
    w.append(c);
   }
@@ -1671,6 +1697,7 @@ window.__showPersonalRootSelection=function(record){
  function returnToBinyanim(){
   var previous=rootsReturnState;
   if(!previous)return;
+  rootsReturnState=null;
   hideRootsReturn();
   activate(true);
   selected=previous.selected||'';
@@ -1679,7 +1706,12 @@ window.__showPersonalRootSelection=function(record){
   var input=el('verbSearch');if(input)input.value=selected;
   show();
   var panel=el('verbsPanel');if(panel)panel.scrollTop=0;
+  return true;
  }
+ window.__returnToRootsBinyanim=function(){
+  var button=el('returnToRootsBinyanim');
+  return !!(button&&!button.hidden&&returnToBinyanim());
+ };
  function hideRootsReturn(){var b=el('returnToRootsBinyanim');if(b)b.hidden=true;}
  function showRootsReturn(){
   var b=el('returnToRootsBinyanim');
@@ -1707,7 +1739,6 @@ window.__showPersonalRootSelection=function(record){
  }
 async function requestConjugation(he,binyan){
  var target={he:he,binyan:binyan,root:temporaryBinyanim?.he};
- var rec=conjugation(he);if(rec){openConjugation(he);return}
  if(typeof window.__generateRootConjugation!=='function')return;
  rootsReturnState={selected:selected,binyanim:temporaryBinyanim};
  pendingConjugation='';

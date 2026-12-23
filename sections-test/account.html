@@ -89,16 +89,7 @@ const copy = strings[lang];
 document.documentElement.lang = lang;
 const el = id => document.getElementById(id);
 const api = '/registration-test/account/';
-const openLabel = {ru:'Открыть', uk:'Відкрити', en:'Open'}[lang];
-let activeOwner = null;
-function updateOwnerButton() {
-  if (mode !== 'login' || challenge) return;
-  el('submit').textContent = ownerCanOpen() ? openLabel : copy.send;
-}
-function ownerCanOpen() {
-  return mode === 'login' && !challenge && activeOwner?.admin === true &&
-    el('email').value.trim().toLowerCase() === activeOwner.email.trim().toLowerCase();
-}
+const viewAccount = options.get('view') === 'account';
 function ownerAccountUrl() {
   const url = new URL(api + 'admin/progress', location.origin);
   url.searchParams.set('lang', lang);
@@ -127,7 +118,6 @@ function render(account = null) {
   el('code').disabled = !confirming;
   el('code').required = confirming;
   el('submit').textContent = confirming ? copy.verify : mode === 'register' ? copy.create : copy.send;
-  updateOwnerButton();
   el('toggle').textContent = confirming ? copy.back : mode === 'register' ? copy.switchLogin : copy.switchRegister;
 }
 async function accountRequest(path, payload) {
@@ -166,16 +156,12 @@ async function handleForm(resend = false) {
   el('status').textContent = '';
   try {
     if (!challenge || resend) {
-      if (!resend && ownerCanOpen()) {
-        openOwnerAccount();
-        return;
-      }
       await sendCode();
     } else {
       const account = await accountRequest('confirm', {challenge, code:el('code').value});
       challenge = null;
       el('form').reset();
-      if (mode === 'login' && account.admin === true) {
+      if (mode === 'login' && account.admin === true && !viewAccount) {
         openOwnerAccount();
       } else {
         render(account);
@@ -202,7 +188,6 @@ el('toggle').addEventListener('click', () => {
   render();
   el(mode === 'register' ? 'name' : 'email').focus();
 });
-el('email').addEventListener('input', updateOwnerButton);
 el('form').addEventListener('submit', event => {event.preventDefault(); void handleForm();});
 el('resend').addEventListener('click', () => void handleForm(true));
 el('logout').addEventListener('click', async () => {
@@ -210,7 +195,6 @@ el('logout').addEventListener('click', async () => {
   el('status').textContent = '';
   try {
     await accountRequest('logout', {});
-    activeOwner = null;
     mode = 'login';
     render();
   } catch (error) {
@@ -223,10 +207,8 @@ render();
 if (options.get('mode') === 'login') {
   accountRequest('session').then(account => {
     if (!account.email || mode !== 'login' || challenge) return;
-    if (account.admin === true) {
-      activeOwner = account;
-      if (!el('email').value) el('email').value = account.email;
-      updateOwnerButton();
+    if (account.admin === true && !viewAccount) {
+      openOwnerAccount();
     } else if (!el('email').value) {
       render(account);
     }

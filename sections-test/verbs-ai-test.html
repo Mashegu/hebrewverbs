@@ -54,9 +54,9 @@ var exampleKey=personalCacheKey('hebrewVerbIndependentExamplesV1Test20261124');
 var migratedKey='hebrewVerbsTestServerMigration1';
 var remainingTrial=null;
 var trialLabels={
- ru:['Осталось таблиц:','Лимит в три таблицы исчерпан.'],
- uk:['Залишилося таблиць:','Ліміт у три таблиці вичерпано.'],
- en:['Tables left:','The three-table limit has been reached.']
+ ru:['Осталось таблиц:','Лимит пробных таблиц исчерпан.'],
+ uk:['Залишилося таблиць:','Ліміт пробних таблиць вичерпано.'],
+ en:['Tables left:','The trial table limit has been reached.']
 };
 var trialHelp={
   "ru": [
@@ -94,7 +94,7 @@ function renderTrialLimits(){
  var language=lang();
  if(trialMode&&remainingTrial){
   var labels=trialLabels[language];
-  limits.textContent=labels[0]+' '+remainingTrial.additions+' / 3';
+  limits.textContent=labels[0]+' '+remainingTrial.additions+' / '+(remainingTrial.limit ?? 3);
   limits.hidden=false;
  }
  var section=mode();

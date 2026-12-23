@@ -12,8 +12,8 @@
 .languages .btn{padding:6px 8px}
 .account-links{display:flex;flex-wrap:wrap;gap:6px}
 .account-links .btn{padding:6px 10px;color:#174797}
-.intro{line-height:1.5;color:#31445d}
-.intro p{margin:0 0 8px}
+.intro{font-size:clamp(1.125rem,2.6vw,1.25rem);line-height:1.55;color:#17243b}
+.intro p{margin:0 0 10px}
 .audio-highlight{font-weight:700;color:#174797}
 .actions #payment{font-weight:750}
 .languages [aria-pressed="true"]{background:#215cc5;color:white}
@@ -25,51 +25,67 @@
 <a class="btn" id="login" href="https://hebrewverbs-api.duckdns.org/registration-test/?mode=login">Вход</a>
 </div></div></div><div class="brand-row"><h2 class="brand" id="brand-title">Изучаем иврит</h2></div>
 <div class="intro">
-<p id="intro-copy">Открывайте полные таблицы спряжения глаголов, употребляемых в иврите, и собирайте свой Личный список. Смотрите примеры в предложениях, изучайте корни и родственные глаголы.</p>
+<p id="intro-copy">Открывайте полные таблицы спряжения глаголов иврита. Сохраняйте нужные глаголы в Личный список, читайте примеры в предложениях и изучайте корни и родственные глаголы.</p>
 <p class="audio-highlight" id="audio-copy">Качественная озвучка глагольных форм и примеров на иврите.</p>
 </div>
 <div class="actions">
-<a class="btn primary" id="demo-title" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?v=20261212-shared-help&amp;trial=1">Попробовать бесплатно</a>
+<a class="btn primary" id="demo-title" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?trial=1">Попробовать бесплатно</a>
 <p class="access-price" id="access-price"></p>
-<button class="btn" id="payment" type="button">Оплатить и перейти к спряжению глаголов</button>
-<a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?v=20261212-shared-help">Сразу перейти к спряжению глаголов</a>
+<a class="btn" id="payment" href="https://hebrewverbs-api.duckdns.org/registration-test/?mode=login&amp;view=checkout" hidden>Оплатить и перейти к спряжению глаголов</a>
+<a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/registration-test/account/conjugations?lang=ru">Перейти к спряжению глаголов</a>
 </div>
-</section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">© <span id="year"></span> <span id="footer-brand">Изучаем иврит</span>
-<p><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Условия использования</a></p>
+</section><aside id="advertising" class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">
+<address style="font-style:normal;margin-top:10px">
+<strong id="business-contact">Контакты</strong><br>
+<a href="tel:+972523368892">+972 52-336-8892</a><br>
+<a href="mailto:vmus3691@gmail.com">vmus3691@gmail.com</a><br>
+<span id="business-address">Израиль, Беэр-Шева, ул. Минтц 24/13</span>
+</address>
+<p id="site-author">© Vladimir Musin <bdi lang="he" dir="rtl">ולדימיר מוסין</bdi></p>
+<p><a id="privacy-link" href="privacy.html">Политика конфиденциальности</a> · <a id="terms-link" href="terms.html">Условия использования</a></p>
 </div></footer><script>
 const byId = id => document.getElementById(id);
 const locales = {
   ru: {
     'page-title': 'Спряжение глаголов', 'brand-title': 'Изучаем иврит',
     register: 'Регистрация', login: 'Вход',
-    'intro-copy': 'Открывайте полные таблицы спряжения глаголов, употребляемых в иврите, и собирайте свой Личный список. Смотрите примеры в предложениях, изучайте корни и родственные глаголы.',
+    'intro-copy': 'Открывайте полные таблицы спряжения глаголов иврита. Сохраняйте нужные глаголы в Личный список, читайте примеры в предложениях и изучайте корни и родственные глаголы.',
     'audio-copy': 'Качественная озвучка глагольных форм и примеров на иврите.', 'demo-title': 'Попробовать бесплатно',
-    payment: 'Оплатить и перейти к спряжению глаголов', verbs: 'Сразу перейти к спряжению глаголов',
-    'ad-title': 'Место для рекламы', 'ad-copy': 'Здесь можно будет разместить рекламный баннер или рекламный код.'
+    payment: 'Оплатить и перейти к спряжению глаголов', verbs: 'Перейти к спряжению глаголов',
+    'ad-title': 'Место для рекламы', 'ad-copy': 'Здесь можно будет разместить рекламный баннер или рекламный код.',
+    'privacy-link': 'Политика конфиденциальности', 'terms-link': 'Условия использования'
   },
   uk: {
     'page-title': 'Відмінювання дієслів', 'brand-title': 'Вивчаємо іврит',
     register: 'Реєстрація', login: 'Вхід',
-    'intro-copy': 'Відкривайте повні таблиці відмінювання дієслів, які вживаються в івриті, та складайте свій Особистий список. Переглядайте приклади в реченнях, вивчайте корені й споріднені дієслова.',
+    'intro-copy': 'Відкривайте повні таблиці дієвідмінювання івриту. Зберігайте потрібні дієслова в Особистому списку, читайте приклади в реченнях і вивчайте корені та споріднені дієслова.',
     'audio-copy': 'Якісне озвучення дієслівних форм і прикладів івритом.', 'demo-title': 'Спробувати безкоштовно',
-    payment: 'Оплатити й перейти до відмінювання дієслів', verbs: 'Одразу перейти до відмінювання дієслів',
-    'ad-title': 'Місце для реклами', 'ad-copy': 'Тут можна буде розмістити рекламний банер або рекламний код.'
+    payment: 'Оплатити й перейти до відмінювання дієслів', verbs: 'Перейти до відмінювання дієслів',
+    'ad-title': 'Місце для реклами', 'ad-copy': 'Тут можна буде розмістити рекламний банер або рекламний код.',
+    'privacy-link': 'Політика конфіденційності', 'terms-link': 'Умови використання'
   },
   en: {
     'page-title': 'Verb Conjugation', 'brand-title': 'Learn Hebrew',
     register: 'Register', login: 'Sign in',
-    'intro-copy': 'Explore complete conjugation tables for Hebrew verbs and build your Personal List. See verbs in example sentences and discover their roots and related verbs.',
+    'intro-copy': 'Open complete Hebrew verb conjugation tables. Save verbs to your Personal List, read example sentences, and explore roots and related verbs.',
     'audio-copy': 'High-quality Hebrew audio for verb forms and example sentences.', 'demo-title': 'Try for free',
-    payment: 'Pay and open Verb Conjugation', verbs: 'Go straight to Verb Conjugation',
-    'ad-title': 'Advertising space', 'ad-copy': 'An ad banner or ad code can be placed here.'
+    payment: 'Pay and open Verb Conjugation', verbs: 'Open Verb Conjugation',
+    'ad-title': 'Advertising space', 'ad-copy': 'An ad banner or ad code can be placed here.',
+    'privacy-link': 'Privacy policy', 'terms-link': 'Terms of use'
   }
 };
-const unavailable = {
-  ru: ['Регистрация пока недоступна.', 'Онлайн-оплата пока недоступна. Спряжение можно открыть сразу.'],
-  uk: ['Реєстрація поки недоступна.', 'Онлайн-оплата поки недоступна. Відмінювання можна відкрити одразу.'],
-  en: ['Registration is not available yet.', 'Online payment is not available yet. You can open Verb Conjugation directly.']
+let accessPriceIls = null;
+const freeAccessCopy = {
+  ru: 'Доступ на время тестирования — 0 ₪.',
+  uk: 'Доступ на час тестування — 0 ₪.',
+  en: 'Access during testing — 0 ₪.'
 };
-const accessPriceIls = 100;
+function renderAccessPrice() {
+  const paid = accessPriceIls !== null && accessPriceIls > 0;
+  byId('access-price').textContent = paid ? accessPriceCopy[lang](accessPriceIls + ' ₪') :
+    accessPriceIls === 0 ? freeAccessCopy[lang] : '';
+  byId('payment').hidden = !paid;
+}
 const accessPriceCopy = {
   ru: price => 'Бессрочный доступ за ' + price + '. Разовая оплата.',
   uk: price => 'Безстроковий доступ за ' + price + '. Разова оплата.',
@@ -79,24 +95,45 @@ let lang = 'ru';
 function setLanguage(next) {
   lang = next;
   document.documentElement.lang = lang;
-  byId('access-price').textContent = accessPriceCopy[lang](accessPriceIls + ' ₪');
+  byId('business-contact').textContent = {ru:'Контакты',uk:'Контакти',en:'Contact'}[lang];
+  byId('business-address').textContent = {
+    ru:'Израиль, Беэр-Шева, ул. Минтц 24/13',
+    uk:'Ізраїль, Беер-Шева, вул. Мінц 24/13',
+    en:"Mintz St. 24/13, Be'er Sheva, Israel"
+  }[lang];
+  renderAccessPrice();
   const copy = locales[lang];
   for (const [id, text] of Object.entries(copy)) byId(id).textContent = text;
-  for (const id of ['register', 'login', 'demo-title', 'verbs']) {
+  document.title = copy['page-title'] + ' — ' + copy['brand-title'];
+  byId('advertising').setAttribute('aria-label', copy['ad-title']);
+  for (const id of ['register', 'login', 'demo-title', 'verbs', 'payment']) {
     const link = byId(id);
     const url = new URL(link.href);
     url.searchParams.set('lang', lang);
     link.href = url.href;
   }
-  byId('footer-brand').textContent = copy['brand-title'];
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }
 }
 for (const button of document.querySelectorAll('[data-lang]')) {
-  button.addEventListener('click', () => setLanguage(button.dataset.lang));
+  button.addEventListener('click', () => {
+    setLanguage(button.dataset.lang);
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', lang);
+      history.replaceState(history.state, '', url.href);
+    }
+  });
 }
-byId('payment').addEventListener('click', () => alert(unavailable[lang][1]));
-byId('year').textContent = new Date().getFullYear();
-setLanguage('ru');
+const requestedLang = new URLSearchParams(location.search).get('lang');
+setLanguage(Object.hasOwn(locales, requestedLang) ? requestedLang : 'ru');
+fetch('https://hebrewverbs-api.duckdns.org/registration-test/access-price', {cache: 'no-store'})
+  .then(response => response.ok ? response.json() : null)
+  .then(data => {
+    if (Number.isInteger(data?.amount_ils) && data.amount_ils >= 0) {
+      accessPriceIls = data.amount_ils;
+      renderAccessPrice();
+    }
+  }).catch(() => {});
 </script></body></html>

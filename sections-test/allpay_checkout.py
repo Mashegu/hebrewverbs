@@ -1,7 +1,10 @@
 """Checkout and access control for the registration service."""
+import json
+import logging
 import os
 import re
 import secrets
+import subprocess
 import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -19,6 +22,7 @@ PRIVATE = {'Cache-Control': 'no-store'}
 LANGUAGES = {'ru': 'RU', 'uk': 'EN', 'en': 'EN'}
 LINK_SECONDS = 1800
 RETRY_SECONDS = 45
+logger = logging.getLogger(__name__)
 
 
 class CheckoutRequest(BaseModel):
@@ -55,6 +59,38 @@ def settings(accounts):
     if not login or not key:
         raise HTTPException(503, 'allpay_unavailable', headers=PRIVATE)
     return login, key, int(mode == 'test'), int(vat)
+
+
+def provider_request(accounts, method, payload, key):
+    request = {**payload, 'sign': accounts.allpay_signature(payload, key)}
+    url = 'https://allpay.to/app/?' + urlencode({'show': method, 'mode': 'api16'})
+    try:
+        result = subprocess.run(
+            ['curl', '--disable', '--silent', '--show-error', '--max-time', '12',
+             '--header', 'Content-Type: application/json', '--data-binary', '@-',
+             '--write-out', '\n%{http_code}', url],
+            input=json.dumps(request, ensure_ascii=False).encode('utf-8'),
+            capture_output=True, timeout=14,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        logger.warning('Allpay %s: transport unavailable (%s)', method, type(error).__name__)
+        raise HTTPException(502, 'allpay_unavailable', headers=PRIVATE) from None
+    if result.returncode:
+        logger.warning('Allpay %s: curl exit %d', method, result.returncode)
+        raise HTTPException(502, 'allpay_unavailable', headers=PRIVATE)
+
+    body, _, status = result.stdout.rpartition(b'\n')
+    try:
+        response = json.loads(body)
+    except ValueError:
+        response = None
+    if not status.isdigit() or not 200 <= int(status) < 300 or not isinstance(response, dict) or response.get('error_code'):
+        code = str(response.get('error_code') or '') if isinstance(response, dict) else ''
+        logger.warning('Allpay %s: HTTP %s, provider error %s', method,
+                       int(status) if status.isdigit() else 'unknown',
+                       int(code) if code.isascii() and code.isdecimal() and len(code) <= 8 else 'unknown')
+        raise HTTPException(502, 'allpay_unavailable', headers=PRIVATE)
+    return response
 
 
 def account_row(db, accounts, request):
@@ -164,9 +200,9 @@ def install(app, accounts, access_price):
             expires = now + LINK_SECONDS
             db.execute('''INSERT INTO checkout_orders(id,account_id,amount_ils,test_mode,created_at,expires_at)
                           VALUES(?,?,?,?,?,?)''', (order_id, account_id, amount, test_mode, now, expires))
-        if str(accounts.allpay_request('checkkeys', {'login':login}, key).get('test_mode')) != str(test_mode):
+        if str(provider_request(accounts, 'checkkeys', {'login':login}, key).get('test_mode')) != str(test_mode):
             raise HTTPException(503, 'allpay_mode_mismatch', headers=PRIVATE)
-        result = accounts.allpay_request('getpayment', {
+        result = provider_request(accounts, 'getpayment', {
             'login':login, 'order_id':order_id, 'expire':expires,
             'items':[{'name':'HebrewVerbs — lifetime access', 'qty':1, 'price':amount, 'vat':vat}],
             'currency_display':'ILS', 'currency_payment':'ILS', 'lang':LANGUAGES[data.lang],

@@ -282,11 +282,19 @@ function correctSewingRoot(rootList){
   return !['להתפתר','להתפטר'].includes(norm(bin.he))&&
     !/уволен|звільнен|fired|dismissed/iu.test([bin.ru,bin.uk,bin.en].join(' '));
  });
- if(bins.length===rootList.bins.length)return rootList;
  if(!bins.some(bin=>bin.id==='paal')){
   bins.unshift({id:'paal',he:'לִתְפּוֹר',ru:'шить',uk:'шити',en:'to sew'});
  }
+ // Avneyon, נִתְפָּר: the attested Nifal of sewing.
+ var nifal={id:'nifal',he:'לְהִיתָפֵר',ru:'сшиваться',uk:'зшиватися',en:'to be sewn'};
+ var index=bins.findIndex(bin=>bin.id==='nifal');
+ if(index<0)bins.splice(bins.findIndex(bin=>bin.id==='paal')+1,0,nifal);
+ else if(Object.keys(nifal).some(key=>bins[index][key]!==nifal[key]))bins[index]=nifal;
+ if(bins.length===rootList.bins.length&&bins.every((bin,i)=>bin===rootList.bins[i]))return rootList;
  return {...rootList,bins:bins};
+}
+function knownSewingRoot(record){
+ return rootKey(record?.data?.root)==='תפר'?correctSewingRoot({root:'תפר',bins:[]}):null;
 }
 async function showSavedRoot(record,rootList){
  if(!rootList||selectedRootRecord!==record||mode()!=='roots')return;
@@ -310,7 +318,7 @@ window.__openPersonalRoot=async function(key){
   note('');
   if(showKnownPrintRoot(record))return;
   var result=(await storageRequest(binyanPath(record))).binyanim;
-  await showSavedRoot(record,result||knownUpgradeRoot(record));
+  await showSavedRoot(record,result||knownSewingRoot(record)||knownUpgradeRoot(record));
  }catch(error){note(error.message);}
 };
 window.__clearPersonalRootSelection=function(){selectedRootRecord=null;};
@@ -833,7 +841,7 @@ async function action(kind,target){
   if(section==='roots'){
    await personalStorage();
    if(showKnownPrintRoot(rootRecord))return true;
-   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim||knownUpgradeRoot(rootRecord);
+   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim||knownSewingRoot(rootRecord)||knownUpgradeRoot(rootRecord);
    if(savedRoot){
     await showSavedRoot(rootRecord,savedRoot);
     if(selectedRootRecord===rootRecord&&mode()==='roots')note('');

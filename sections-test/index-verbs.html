@@ -37,7 +37,7 @@
 <p class="payment-status" id="payment-status" role="status"></p>
 <a class="btn" id="verbs" href="https://hebrewverbs-api.duckdns.org/verbs-ai-test.html?lang=ru">Сразу перейти к спряжению глаголов</a>
 </div>
-</section><aside class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">
+</section><aside id="advertising" class="ad" aria-label="Рекламный блок"><div><strong id="ad-title">Место для рекламы</strong><span id="ad-copy">Здесь можно будет разместить рекламный баннер или рекламный код.</span></div></aside></main><footer><div class="wrap">
 <address style="font-style:normal;margin-top:10px">
 <strong id="business-contact">Контакты</strong><br>
 <a href="tel:+972523368892">+972 52-336-8892</a><br>
@@ -45,7 +45,7 @@
 <span id="business-address">Израиль, Беэр-Шева, ул. Минтц 24/13</span>
 </address>
 <p id="site-author">© Vladimir Musin <bdi lang="he" dir="rtl">ולדימיר מוסין</bdi></p>
-<p><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Условия использования</a></p>
+<p><a id="privacy-link" href="privacy.html">Политика конфиденциальности</a> · <a id="terms-link" href="terms.html">Условия использования</a></p>
 </div></footer><script>
 const byId = id => document.getElementById(id);
 const locales = {
@@ -55,7 +55,8 @@ const locales = {
     'intro-copy': 'Открывайте полные таблицы спряжения глаголов иврита. Сохраняйте нужные глаголы в Личный список, читайте примеры в предложениях и изучайте корни и родственные глаголы.',
     'audio-copy': 'Качественная озвучка глагольных форм и примеров на иврите.', 'demo-title': 'Попробовать бесплатно',
     payment: 'Оплатить и перейти к спряжению глаголов', verbs: 'Сразу перейти к спряжению глаголов',
-    'ad-title': 'Место для рекламы', 'ad-copy': 'Здесь можно будет разместить рекламный баннер или рекламный код.'
+    'ad-title': 'Место для рекламы', 'ad-copy': 'Здесь можно будет разместить рекламный баннер или рекламный код.',
+    'privacy-link': 'Политика конфиденциальности', 'terms-link': 'Условия использования'
   },
   uk: {
     'page-title': 'Відмінювання дієслів', 'brand-title': 'Вивчаємо іврит',
@@ -63,7 +64,8 @@ const locales = {
     'intro-copy': 'Відкривайте повні таблиці дієвідмінювання івриту. Зберігайте потрібні дієслова в Особистому списку, читайте приклади в реченнях і вивчайте корені та споріднені дієслова.',
     'audio-copy': 'Якісне озвучення дієслівних форм і прикладів івритом.', 'demo-title': 'Спробувати безкоштовно',
     payment: 'Оплатити й перейти до відмінювання дієслів', verbs: 'Одразу перейти до відмінювання дієслів',
-    'ad-title': 'Місце для реклами', 'ad-copy': 'Тут можна буде розмістити рекламний банер або рекламний код.'
+    'ad-title': 'Місце для реклами', 'ad-copy': 'Тут можна буде розмістити рекламний банер або рекламний код.',
+    'privacy-link': 'Політика конфіденційності', 'terms-link': 'Умови використання'
   },
   en: {
     'page-title': 'Verb Conjugation', 'brand-title': 'Learn Hebrew',
@@ -71,7 +73,8 @@ const locales = {
     'intro-copy': 'Open complete Hebrew verb conjugation tables. Save verbs to your Personal List, read example sentences, and explore roots and related verbs.',
     'audio-copy': 'High-quality Hebrew audio for verb forms and example sentences.', 'demo-title': 'Try for free',
     payment: 'Pay and open Verb Conjugation', verbs: 'Go straight to Verb Conjugation',
-    'ad-title': 'Advertising space', 'ad-copy': 'An ad banner or ad code can be placed here.'
+    'ad-title': 'Advertising space', 'ad-copy': 'An ad banner or ad code can be placed here.',
+    'privacy-link': 'Privacy policy', 'terms-link': 'Terms of use'
   }
 };
 const paymentUnavailable = {
@@ -110,6 +113,8 @@ function setLanguage(next) {
   renderAccessPrice();
   const copy = locales[lang];
   for (const [id, text] of Object.entries(copy)) byId(id).textContent = text;
+  document.title = copy['page-title'] + ' — ' + copy['brand-title'];
+  byId('advertising').setAttribute('aria-label', copy['ad-title']);
   for (const id of ['register', 'login', 'demo-title', 'verbs']) {
     const link = byId(id);
     const url = new URL(link.href);
@@ -122,12 +127,20 @@ function setLanguage(next) {
   }
 }
 for (const button of document.querySelectorAll('[data-lang]')) {
-  button.addEventListener('click', () => setLanguage(button.dataset.lang));
+  button.addEventListener('click', () => {
+    setLanguage(button.dataset.lang);
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', lang);
+      history.replaceState(history.state, '', url.href);
+    }
+  });
 }
 byId('payment').addEventListener('click', () => {
   byId('payment-status').textContent = paymentUnavailable[lang];
 });
-setLanguage('ru');
+const requestedLang = new URLSearchParams(location.search).get('lang');
+setLanguage(Object.hasOwn(locales, requestedLang) ? requestedLang : 'ru');
 fetch('https://hebrewverbs-api.duckdns.org/registration-test/access-price', {cache: 'no-store'})
   .then(response => response.ok ? response.json() : null)
   .then(data => {

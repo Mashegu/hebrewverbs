@@ -1,5 +1,4 @@
 """Administrator view for registration, purchases and access price."""
-import os
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -12,7 +11,6 @@ PAGE = Path(__file__).with_name('user-progress.html')
 TRIAL_DB = Path('/opt/hebrewverbs-ai/academy_test_storage.sqlite3')
 PRIVATE = {'Cache-Control': 'no-store'}
 PUBLIC_PRICE = '/registration-test/access-price'
-TEST_EMAIL = os.getenv('HEBREWVERBS_TEST_ACCOUNT_EMAIL', 'vladimir1369@icloud.com').strip().lower()
 ARCHIVED_EMAIL_SUFFIX = '@hebrewverbs-test-archive.invalid'
 SITE_HEADERS = {**PRIVATE, 'Access-Control-Allow-Origin': 'https://mashegu.github.io'}
 
@@ -35,20 +33,23 @@ def require_admin(accounts, database, request):
         raise HTTPException(403, 'admin_required', headers=PRIVATE)
 
 
-def reset_test_account(db, account_id):
+def reset_test_account(db, account_id, is_admin):
     row = db.execute(
         """SELECT a.email, EXISTS(SELECT 1 FROM account_payments AS p
                                  WHERE p.account_id=a.id AND p.confirmed_at IS NOT NULL)
            FROM accounts AS a WHERE a.id=?""", (account_id,)
     ).fetchone()
-    if row is None or row[0] != TEST_EMAIL or row[1]:
+    if row is None:
+        raise HTTPException(409, 'test_account_not_resettable', headers=PRIVATE)
+    email, paid = row
+    if paid or is_admin(email) or email.endswith(ARCHIVED_EMAIL_SUFFIX):
         raise HTTPException(409, 'test_account_not_resettable', headers=PRIVATE)
     # Keep the old ID reserved because Personal Lists in the other service use account IDs.
     db.execute('UPDATE accounts SET email=? WHERE id=?',
                (f'{account_id}{ARCHIVED_EMAIL_SUFFIX}', account_id))
     db.execute('DELETE FROM account_sessions WHERE account_id=?', (account_id,))
-    db.execute('DELETE FROM account_codes WHERE email=?', (TEST_EMAIL,))
-    db.execute('DELETE FROM account_attempts WHERE scope=?', (TEST_EMAIL,))
+    db.execute('DELETE FROM account_codes WHERE email=?', (email,))
+    db.execute('DELETE FROM account_attempts WHERE scope=?', (email,))
 
 
 def install(app, accounts, trial_db=TRIAL_DB):
@@ -62,9 +63,7 @@ def install(app, accounts, trial_db=TRIAL_DB):
             require_admin(accounts, db, request)
             if not test:
                 raise HTTPException(404, 'test_view_required', headers=PRIVATE)
-            if accounts.is_account_admin(TEST_EMAIL):
-                raise HTTPException(409, 'test_account_not_resettable', headers=PRIVATE)
-            reset_test_account(db, account_id)
+            reset_test_account(db, account_id, accounts.is_account_admin)
         return {'ok': True}
 
     @app.get(PUBLIC_PRICE, include_in_schema=False)
@@ -118,7 +117,7 @@ def install(app, accounts, trial_db=TRIAL_DB):
             'amount_ils': amount,
             'users': [
                 {'name': name, 'email': email,
-                 'reset_id': ident if test and email == TEST_EMAIL and not paid and not accounts.is_account_admin(email) else None,
+                 'reset_id': ident if test and not paid and not accounts.is_account_admin(email) else None,
                  'status': 'paid' if paid else 'registered'}
                 for ident, name, email, paid in page
             ],

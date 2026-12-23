@@ -45,7 +45,7 @@ a,.secondary{color:#174797}
 <p id="status" role="status"></p>
 <section id="account" hidden><p id="identity"></p>
 <div id="author-price" hidden>
-  <p><a href="/registration-test/account/admin/progress">Список пользователей</a></p>
+  <p><a id="admin" href="/registration-test/account/admin/progress">Список пользователей</a></p>
 </div>
 <button id="logout" type="button">Выйти</button></section>
 </main>
@@ -82,7 +82,8 @@ const strings = {
     email_unavailable:'We could not send the email. Try again later.', error:'Server error. Try again.'
   }
 };
-const requestedLang = new URLSearchParams(location.search).get('lang');
+const options = new URLSearchParams(location.search);
+const requestedLang = options.get('lang');
 const lang = Object.hasOwn(strings, requestedLang) ? requestedLang : 'ru';
 const copy = strings[lang];
 document.documentElement.lang = lang;
@@ -98,12 +99,16 @@ function ownerCanOpen() {
   return mode === 'login' && !challenge && activeOwner?.admin === true &&
     el('email').value.trim().toLowerCase() === activeOwner.email.trim().toLowerCase();
 }
-function openOwnerAccount() {
+function ownerAccountUrl() {
   const url = new URL(api + 'admin/progress', location.origin);
   url.searchParams.set('lang', lang);
-  location.assign(url.href);
+  if (options.get('test') === '1') url.searchParams.set('test', '1');
+  return url.href;
 }
-let mode = new URLSearchParams(location.search).get('mode') === 'login' ? 'login' : 'register';
+function openOwnerAccount() {
+  location.assign(ownerAccountUrl());
+}
+let mode = options.get('mode') === 'login' ? 'login' : 'register';
 let challenge = null;
 function render(account = null) {
   const signedIn = Boolean(account?.email);
@@ -184,8 +189,12 @@ async function handleForm(resend = false) {
   }
 }
 for (const [id, key] of Object.entries({
-  home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend'
+  home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend', admin:'admin'
 })) el(id).textContent = copy[key];
+const homeUrl = new URL(el('home').href);
+homeUrl.searchParams.set('lang', lang);
+el('home').href = homeUrl.href;
+el('admin').href = ownerAccountUrl();
 el('toggle').addEventListener('click', () => {
   if (challenge) challenge = null;
   else mode = mode === 'register' ? 'login' : 'register';
@@ -211,7 +220,7 @@ el('logout').addEventListener('click', async () => {
   }
 });
 render();
-if (new URLSearchParams(location.search).get('mode') === 'login') {
+if (options.get('mode') === 'login') {
   accountRequest('session').then(account => {
     if (!account.email || mode !== 'login' || challenge) return;
     if (account.admin === true) {

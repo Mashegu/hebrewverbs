@@ -12,13 +12,14 @@ h1{margin:12px 0;font-size:1.55rem}
 form{display:grid;gap:8px}
 input,button{font:inherit;border-radius:8px;padding:9px 12px}
 input{width:100%;border:1px solid #8899af;margin-bottom:6px}
+#email[readonly]{background:#f5f7fb}
 button{border:1px solid #215cc5;background:#215cc5;color:#fff;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 a,.secondary{color:#174797}
 #home{display:inline-block;font-size:1.125rem;font-weight:700;text-decoration-thickness:2px;text-underline-offset:3px}
 .secondary{background:transparent;border:0;padding:8px 0;text-align:start}
 :focus-visible{outline:2px solid #215cc5;outline-offset:2px}
-#status:empty{display:none}
+#status:empty,#checkout-status:empty{display:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -46,6 +47,11 @@ a,.secondary{color:#174797}
 <section id="account" hidden><p id="identity"></p>
 <div id="author-price" hidden>
   <p><a id="admin" href="/registration-test/account/admin/progress">Список пользователей</a></p>
+</div>
+<div id="checkout">
+  <p id="checkout-status" role="status"></p>
+  <button id="checkout-pay" type="button" hidden></button>
+  <p><a id="checkout-continue" href="/registration-test/account/conjugations" hidden></a></p>
 </div>
 <button id="logout" type="button">Выйти</button></section>
 </main>
@@ -89,7 +95,73 @@ const copy = strings[lang];
 document.documentElement.lang = lang;
 const el = id => document.getElementById(id);
 const api = '/registration-test/account/';
-const viewAccount = options.get('view') === 'account';
+const viewCheckout = options.get('view') === 'checkout';
+const viewAccount = options.get('view') === 'account' || viewCheckout;
+const returningFromPayment = viewCheckout && options.get('payment') === 'return';
+const lessonUrl = api + 'conjugations?' + new URLSearchParams({lang});
+const paymentCopy = {
+  ru:{pay:n=>'Оплатить в Allpay · '+n+' ₪', open:'Перейти к спряжению глаголов',
+      test:'Тестовая оплата. Используйте тестовую карту Allpay.',
+      pending:'Ждём подтверждения от Allpay. Откройте страницу снова, если доступ не появился.',
+      error:'Не удалось открыть оплату. Попробуйте ещё раз.',
+      mode:'Режим оплаты в Allpay не совпадает с настройкой сайта.'},
+  uk:{pay:n=>'Сплатити в Allpay · '+n+' ₪', open:'Перейти до дієвідмінювання',
+      test:'Тестова оплата. Скористайтеся тестовою карткою Allpay.',
+      pending:'Чекаємо підтвердження від Allpay. Відкрийте сторінку знову, якщо доступ не з’явився.',
+      error:'Не вдалося відкрити оплату. Спробуйте ще раз.',
+      mode:'Режим оплати в Allpay не відповідає налаштуванням сайту.'},
+  en:{pay:n=>'Pay with Allpay · '+n+' ₪', open:'Open Verb Conjugation',
+      test:'Test checkout. Use an Allpay test card.',
+      pending:'Waiting for Allpay confirmation. Reopen this page if access is still pending.',
+      error:'Could not open checkout. Please try again.',
+      mode:'The Allpay payment mode does not match the site configuration.'}
+}[lang];
+let checkoutVersion = 0;
+let checkoutTimer;
+function clearCheckout() {
+  ++checkoutVersion;
+  clearTimeout(checkoutTimer);
+  el('checkout-pay').hidden = el('checkout-continue').hidden = true;
+  el('checkout-status').textContent = '';
+}
+async function loadCheckout(version, checks = 0) {
+  try {
+    const result = await accountRequest('checkout');
+    if (version !== checkoutVersion) return;
+    el('checkout-continue').hidden = !result.access;
+    el('checkout-pay').hidden = result.access;
+    el('checkout-pay').textContent = paymentCopy.pay(result.amount_ils);
+    if (result.access && viewCheckout) {
+      location.replace(lessonUrl);
+      return;
+    }
+    const waiting = !result.access && returningFromPayment;
+    el('checkout-status').textContent = waiting ? paymentCopy.pending :
+      !result.access && result.test_mode ? paymentCopy.test : '';
+    if (waiting && checks < 19) {
+      checkoutTimer = setTimeout(() => void loadCheckout(version, checks + 1), 3000);
+    }
+  } catch {
+    if (version === checkoutVersion) el('checkout-status').textContent = paymentCopy.error;
+  }
+}
+el('checkout-continue').href = lessonUrl;
+el('checkout-continue').textContent = paymentCopy.open;
+el('checkout-pay').addEventListener('click', async () => {
+  el('checkout-pay').disabled = true;
+  const version = checkoutVersion;
+  try {
+    const result = await accountRequest('checkout', {lang});
+    if (version !== checkoutVersion) return;
+    if (result.access) location.assign(lessonUrl);
+    else location.assign(result.payment_url);
+  } catch (error) {
+    if (version === checkoutVersion) el('checkout-status').textContent =
+      error.message === 'allpay_mode_mismatch' ? paymentCopy.mode : paymentCopy.error;
+  } finally {
+    el('checkout-pay').disabled = false;
+  }
+});
 function ownerAccountUrl() {
   const url = new URL(api + 'admin/progress', location.origin);
   url.searchParams.set('lang', lang);
@@ -110,22 +182,26 @@ function render(account = null) {
   el('author-price').hidden = !(signedIn && account.admin === true);
   el('identity').textContent = signedIn ? [account.name, account.email].filter(Boolean).join(' · ') : '';
   el('form').hidden = el('toggle').hidden = signedIn;
-  el('details').hidden = confirming;
-  el('email').disabled = confirming;
-  el('name').hidden = el('name-label').hidden = mode !== 'register';
-  el('name').disabled = confirming || mode !== 'register';
+  el('email').readOnly = confirming;
+  el('name').hidden = el('name-label').hidden = confirming || mode !== 'register';
+  el('name').disabled = el('name').hidden;
   el('confirmation').hidden = el('resend').hidden = !confirming;
   el('code').disabled = !confirming;
   el('code').required = confirming;
   el('submit').textContent = confirming ? copy.verify : mode === 'register' ? copy.create : copy.send;
   el('toggle').textContent = confirming ? copy.back : mode === 'register' ? copy.switchLogin : copy.switchRegister;
+  clearCheckout();
+  if (signedIn) void loadCheckout(checkoutVersion);
 }
 async function accountRequest(path, payload) {
   const response = await fetch(api + path, payload === undefined ? {} : {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
   });
   const data = await response.json();
-  if (!response.ok) throw Error(Object.hasOwn(copy, data.detail) ? copy[data.detail] : copy.error);
+  if (!response.ok) {
+    if (path === 'checkout' && data.detail === 'allpay_mode_mismatch') throw Error(data.detail);
+    throw Error(Object.hasOwn(copy, data.detail) ? copy[data.detail] : copy.error);
+  }
   return data;
 }
 function showError(error) {
@@ -145,9 +221,7 @@ async function sendCode() {
   el('code-reference').textContent = result.reference
     ? referenceHint + ' [' + result.reference + '].'
     : '';
-  el('status').textContent = result.reference
-    ? copy.sent + ' ' + referenceHint + ' [' + result.reference + '].'
-    : copy.sent;
+  el('status').textContent = copy.sent;
   render();
   el('code').focus();
 }

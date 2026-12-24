@@ -12,11 +12,12 @@ a{color:#174797;font-weight:700}
 .admin-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
 h1{margin:12px 0 8px;font-size:1.55rem}
 .scroll{overflow:auto}
-table{width:100%;border-collapse:collapse}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+.user-name{width:24%}
 th,td{text-align:start;padding:9px 8px;border-bottom:1px solid #dfe5ee}
 th{background:#edf2fa;white-space:nowrap}
 td{overflow-wrap:anywhere}
-.status-cell{white-space:nowrap}
+.status-cell .mark{display:inline-block;margin-inline-start:.35rem;vertical-align:middle;line-height:1}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #price-form{margin-top:10px}
 #price-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;border:0}
@@ -27,8 +28,8 @@ td{overflow-wrap:anywhere}
 #price-status{margin:4px 0 0}
 #price-status:empty{display:none}
 .registered{color:#174db1}
-.paid{color:#b42318}
 .mark{font-size:1.2rem;font-weight:750}
+.mark.paid{color:#b42318;font-size:1.65rem;font-weight:900}
 button.reset-account{margin:0 0 0 .5rem;padding:0 .45rem;color:#b42318;font-size:1rem}
 button{margin-top:12px;margin-inline-end:8px;padding:7px 11px;border:1px solid #215cc5;border-radius:8px;background:#fff;color:#174797;font:inherit;cursor:pointer}
 [hidden],#message:empty{display:none!important}
@@ -38,12 +39,14 @@ button{margin-top:12px;margin-inline-end:8px;padding:7px 11px;border:1px solid #
 <main>
 <nav class="admin-nav" aria-label="Навигация" data-label="navigation">
 <a id="home" data-text="home" href="https://mashegu.github.io/hebrewverbs/sections-test/index-verbs.html">На главную</a>
-<a id="account" data-text="account" href="https://hebrewverbs-api.duckdns.org/registration-test/?mode=login">Мой аккаунт</a>
+<a id="account" data-text="account" href="https://hebrewverbs-api.duckdns.org/registration-test/?mode=login&amp;view=account">Мой аккаунт</a>
+<a id="test-toggle" href="?test=1">Тестирование</a>
 </nav>
 <h1 id="title" data-text="title">Список пользователей</h1>
 <div id="list" class="scroll" hidden>
  <table aria-labelledby="title">
-  <thead class="sr-only"><tr><th scope="col" data-text="name">Имя</th><th scope="col" data-text="email">Электронная почта</th><th scope="col" data-text="status">Статус</th></tr></thead>
+  <colgroup><col class="user-name"><col></colgroup>
+  <thead class="sr-only"><tr><th scope="col" data-text="name">Имя</th><th scope="col" data-text="email">Электронная почта</th></tr></thead>
   <tbody id="rows"></tbody>
  </table>
 </div>
@@ -69,7 +72,7 @@ const testView = options.get('test') === '1';
 const translations = {
   ru: {
     documentTitle: 'Список пользователей — Изучаем иврит', navigation: 'Навигация',
-    home: 'На главную', account: 'Мой аккаунт', title: 'Список пользователей',
+    home: 'На главную', account: 'Мой аккаунт', test: 'Тестирование', live: 'Рабочий режим', title: 'Список пользователей',
     name: 'Имя', email: 'Электронная почта', status: 'Статус',
     registered: 'Зарегистрирован', paid: 'Оплатил', unknown: 'Статус неизвестен',
     price: 'Цена, ₪', priceUp: 'Увеличить цену на 1 шекель', priceDown: 'Уменьшить цену на 1 шекель',
@@ -88,7 +91,7 @@ const translations = {
   },
   uk: {
     documentTitle: 'Список користувачів — Вивчаємо іврит', navigation: 'Навігація',
-    home: 'На головну', account: 'Мій обліковий запис', title: 'Список користувачів',
+    home: 'На головну', account: 'Мій обліковий запис', test: 'Тестування', live: 'Робочий режим', title: 'Список користувачів',
     name: 'Ім’я', email: 'Електронна пошта', status: 'Статус',
     registered: 'Реєстрацію підтверджено', paid: 'Оплачено', unknown: 'Статус невідомий',
     price: 'Ціна, ₪', priceUp: 'Збільшити ціну на 1 шекель', priceDown: 'Зменшити ціну на 1 шекель',
@@ -107,7 +110,7 @@ const translations = {
   },
   en: {
     documentTitle: 'Users — Learn Hebrew', navigation: 'Navigation',
-    home: 'Home', account: 'My account', title: 'Users',
+    home: 'Home', account: 'My account', test: 'Test mode', live: 'Live mode', title: 'Users',
     name: 'Name', email: 'Email', status: 'Status',
     registered: 'Registered', paid: 'Paid', unknown: 'Unknown status',
     price: 'Price, ₪', priceUp: 'Increase price by 1 shekel', priceDown: 'Decrease price by 1 shekel',
@@ -138,6 +141,11 @@ for (const id of ['home', 'account']) {
   if (id === 'account' && testView) destination.searchParams.set('test', '1');
   el(id).href = destination.href;
 }
+const modeUrl = new URL(adminUrl.href);
+modeUrl.searchParams.set('lang', lang);
+if (!testView) modeUrl.searchParams.set('test', '1');
+el('test-toggle').href = modeUrl.href;
+el('test-toggle').textContent = testView ? copy.live : copy.test;
 let cursor = null;
 let visiblePages = 1;
 let loading = false;
@@ -150,14 +158,17 @@ const statuses = {
 function addRow(user) {
   const row = document.createElement('tr');
   row.insertCell().textContent = user.name || '—';
-  row.insertCell().textContent = user.email;
   const cell = row.insertCell();
   cell.className = 'status-cell';
+  const email = document.createElement('span');
+  email.textContent = user.email;
+  cell.append(email);
   const status = Object.hasOwn(statuses, user.status) ? statuses[user.status] : {symbol:'—', label:copy.unknown, style:''};
   const mark = document.createElement('span');
   mark.textContent = status.symbol;
   mark.className = 'mark ' + status.style;
   mark.title = status.label;
+  mark.setAttribute('role', 'img');
   mark.setAttribute('aria-label', status.label);
   cell.append(mark);
   if (testView && Number.isSafeInteger(user.reset_id) && user.reset_id > 0) {

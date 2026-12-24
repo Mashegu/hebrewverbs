@@ -107,7 +107,7 @@ def _cache_key(req):
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
         value += ':pointed-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
         if req.example_forms is not None:
-            value += ':table-forms-v1' + json.dumps(
+            value += ':table-forms-v2' + json.dumps(
                 {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
                 sort_keys=True, ensure_ascii=False,
             )
@@ -804,39 +804,77 @@ def _validate_varied_examples(data, req):
     return data
 
 
+def _assemble_table_examples(parts, tenses, forms):
+    if not isinstance(parts, dict) or set(parts) != set(tenses):
+        raise ValueError('Unexpected example tenses')
+    rows = []
+    for tense in tenses:
+        row = parts[tense]
+        if not isinstance(row, dict) or row.get('verb') not in forms[tense]:
+            raise ValueError(f'{tense}: invalid table form')
+        before, after = row['before'].strip(), row['after'].strip()
+        sentence = ' '.join(part for part in (before, row['verb']) if part)
+        if after:
+            sentence += ('' if after[0] in ',.!?;:׳״' else ' ') + after
+        rows.append({'tense': tense, 'he': sentence,
+                     **{lang: row[lang] for lang in ('ru', 'uk', 'en')}})
+    return {'section': 'examples', 'sentences': rows}
+
+
 async def _generate_table_examples(req, client):
     tenses = _example_tenses(req)
     if any(not req.example_forms.get(tense) for tense in tenses):
         raise HTTPException(422, detail='The selected conjugation table lacks an example tense')
-    instruction = _varied_example_prompt(req) + (
-        ' You receive exact forms of the selected conjugation table. '
-        'In each sentence copy one form from the list for that same tense as a standalone word, '
-        'preserving its vowels exactly. Do not switch to a synonym or another binyan. '
-        'Prioritize a natural setting and an exact form over the sample persons in the instructions.'
+    forms = {tense: list(dict.fromkeys(req.example_forms[tense])) for tense in tenses}
+
+    def exact_object(properties):
+        return {'type': 'object', 'properties': properties, 'required': list(properties),
+                'additionalProperties': False}
+
+    schema = exact_object({
+        tense: exact_object({
+            'verb': {'type': 'string', 'enum': options},
+            **{field: {'type': 'string'} for field in ('before', 'after', 'ru', 'uk', 'en')},
+        })
+        for tense, options in forms.items()
+    })
+    instruction = (
+        'Write one short, natural Modern Hebrew sentence for each supplied tense, using '
+        'one verb form from the supplied choices for that tense. Choose a form that fits '
+        'the subject, number, gender and meaning. For each sentence put the chosen form '
+        'in verb, the Hebrew text strictly before it in before, and the Hebrew text strictly '
+        'after it in after. Do not put the chosen verb into either fragment. The server will '
+        'join before, verb and after as separate words. An empty fragment is allowed at the '
+        'beginning or end. Put all appropriate vowel points on every Hebrew word, including '
+        'pronouns, prepositions and articles, and use ordinary words rather than acronyms. '
+        'For imperative use a direct command, and preserve the passive voice where relevant. '
+        'Translate that same complete assembled sentence into Russian, Ukrainian and English '
+        'in ru, uk and en. Use varied simple situations. Do not include explanations.'
     )
-    payload = {
-        'topic': req.topic,
-        'root': req.root,
-        'binyan': req.binyan,
-        'forms_by_tense': {tense: req.example_forms[tense] for tense in tenses},
-    }
+    payload = {'topic': req.topic, 'root': req.root, 'binyan': req.binyan,
+               'forms_by_tense': forms}
     for attempt in range(2):
         response = await client.chat.completions.create(
             model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1'),
-            temperature=0.2, response_format={'type': 'json_object'}, max_tokens=1600,
+            temperature=0.2,
+            response_format={'type': 'json_schema', 'json_schema': {
+                'name': 'examples_from_table', 'strict': True, 'schema': schema,
+            }},
+            max_tokens=2200,
             messages=[
                 {'role': 'system', 'content': instruction},
                 {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)},
             ],
         )
         try:
-            return _validate_varied_examples(json.loads(response.choices[0].message.content), req)
-        except (ValueError, TypeError, KeyError) as error:
+            parts = json.loads(response.choices[0].message.content)
+            data = _assemble_table_examples(parts, tenses, forms)
+            return _validate_varied_examples(data, req)
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
             if attempt == 1:
-                raise
+                raise ValueError('Table examples failed validation: ' + type(error).__name__) from error
             payload['validation_feedback'] = (
-                'The previous response did not pass validation. Redo all rows. '
-                'Use an exact supplied form in each row, and fully vocalize every Hebrew word.'
+                'Redo every row. Use the correct verb option and fully vocalize every Hebrew word.'
             )
             if not isinstance(error, json.JSONDecodeError):
                 payload['validation_feedback'] += ' Issue: ' + str(error)

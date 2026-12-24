@@ -23,7 +23,7 @@ def _next_exercise_template(category):
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
@@ -49,6 +49,9 @@ app.add_middleware(
 
 Section = Literal['reading', 'verbs', 'prepositions', 'words', 'examples', 'roots']
 Level = Literal['beginner', 'intermediate', 'advanced']
+ExampleTense = Literal['present', 'past', 'future', 'imperative']
+ExampleForm = Annotated[str, Field(max_length=64, pattern=r'^[א-ת][א-ת\u0591-\u05c7]*$')]
+ExampleFormList = Annotated[list[ExampleForm], Field(min_length=1, max_length=11)]
 
 class GenerateRequest(BaseModel):
     section: Section
@@ -58,6 +61,7 @@ class GenerateRequest(BaseModel):
     binyan: Literal['paal','nifal','piel','pual','hifil','hufal','hitpael'] | None = None
     root: str | None = Field(default=None, max_length=8)
     example_imperative: bool = True
+    example_forms: dict[ExampleTense, ExampleFormList] | None = None
 
 # All translations are generated in a single API call, regardless of UI language.
 CONFIG = {
@@ -102,6 +106,11 @@ def _cache_key(req):
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
         value += ':pointed-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
+        if req.example_forms is not None:
+            value += ':table-forms-v1' + json.dumps(
+                {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
+                sort_keys=True, ensure_ascii=False,
+            )
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
@@ -749,9 +758,27 @@ def _varied_example_prompt(req):
     )
 
 
+def _example_words(sentence):
+    return re.findall(r'[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*',
+                      unicodedata.normalize('NFC', sentence))
+
+
+def _example_form_key(word):
+    normalized = re.sub(r'[\u0591-\u05af\u05bd]', '', unicodedata.normalize('NFD', word))
+    return normalized.replace('וֹ', 'ֹ')
+
+
+def _uses_table_form(sentence, forms):
+    expected = {_example_form_key(form) for form in forms}
+    return any(
+        _example_form_key(word) in expected or
+        _example_form_key(re.sub(r'^(?:וְ|וּ|שֶׁ)', '', unicodedata.normalize('NFD', word))) in expected
+        for word in _example_words(sentence)
+    )
+
+
 def _fully_pointed_sentence(sentence):
-    words = re.findall(r'[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*',
-                       unicodedata.normalize('NFC', sentence))
+    words = _example_words(sentence)
     return bool(words) and all(re.search(r'[\u05b0-\u05bb\u05c7]|וּ', word) for word in words)
 
 
@@ -768,9 +795,51 @@ def _validate_varied_examples(data, req):
             raise ValueError(f'sentences[{index}]: missing Hebrew vowel marks')
         if row.get('tense') != tense:
             raise ValueError(f'Expected a {tense} example')
+        if any(row[lang].strip() == '—' for lang in ('ru', 'uk', 'en')):
+            raise ValueError(f'{tense}: translation missing')
+        if req.example_forms is not None and not _uses_table_form(row['he'], req.example_forms[tense]):
+            raise ValueError(f'{tense}: none of the supplied table forms appears in the sentence')
     if len({unicodedata.normalize('NFC', row['he'].strip()) for row in rows}) != len(rows):
         raise ValueError('Repeated example sentences')
     return data
+
+
+async def _generate_table_examples(req, client):
+    tenses = _example_tenses(req)
+    if any(not req.example_forms.get(tense) for tense in tenses):
+        raise HTTPException(422, detail='The selected conjugation table lacks an example tense')
+    instruction = _varied_example_prompt(req) + (
+        ' You receive exact forms of the selected conjugation table. '
+        'In each sentence copy one form from the list for that same tense as a standalone word, '
+        'preserving its vowels exactly. Do not switch to a synonym or another binyan. '
+        'Prioritize a natural setting and an exact form over the sample persons in the instructions.'
+    )
+    payload = {
+        'topic': req.topic,
+        'root': req.root,
+        'binyan': req.binyan,
+        'forms_by_tense': {tense: req.example_forms[tense] for tense in tenses},
+    }
+    for attempt in range(2):
+        response = await client.chat.completions.create(
+            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1'),
+            temperature=0.2, response_format={'type': 'json_object'}, max_tokens=1600,
+            messages=[
+                {'role': 'system', 'content': instruction},
+                {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)},
+            ],
+        )
+        try:
+            return _validate_varied_examples(json.loads(response.choices[0].message.content), req)
+        except (ValueError, TypeError, KeyError) as error:
+            if attempt == 1:
+                raise
+            payload['validation_feedback'] = (
+                'The previous response did not pass validation. Redo all rows. '
+                'Use an exact supplied form in each row, and fully vocalize every Hebrew word.'
+            )
+            if not isinstance(error, json.JSONDecodeError):
+                payload['validation_feedback'] += ' Issue: ' + str(error)
 
 
 async def _generate_paid(req: GenerateRequest, cache_key: str):
@@ -781,6 +850,13 @@ async def _generate_paid(req: GenerateRequest, cache_key: str):
     quick_examples = req.section == 'examples' and req.test_namespace == 'trial-examples-v1'
     client = AsyncOpenAI(api_key=key, timeout=35.0 if quick_examples or varied_examples else 90.0 if req.section == 'examples' or (req.test_namespace and req.section == 'roots') else 25.0, max_retries=0)
     try:
+        if varied_examples and req.example_forms is not None:
+            data = await _generate_table_examples(req, client)
+            data['level'] = req.level
+            with _db() as conn:
+                conn.execute('INSERT OR REPLACE INTO cache(cache_key, result) VALUES (?, ?)',
+                             (cache_key, json.dumps(data, ensure_ascii=False)))
+            return data
         if req.section == 'verbs':
             verbs_client = AsyncOpenAI(api_key=key, timeout=180.0, max_retries=0)
             return await asyncio.wait_for(_generate_verbsdb(req, cache_key, verbs_client), timeout=360.0 if req.test_namespace else 190.0)

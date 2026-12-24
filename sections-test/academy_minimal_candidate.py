@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
@@ -34,8 +34,8 @@ load_dotenv('/opt/hebrewverbs-ai/.env')
 logger = logging.getLogger('hebrewverbs.ai')
 app = FastAPI(title='HebrewVerbs AI API')
 
-from academy_test_storage import router as storage_router
-app.include_router(storage_router)
+import academy_test_storage as personal_storage
+app.include_router(personal_storage.router)
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -107,7 +107,7 @@ def _cache_key(req):
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
         value += ':pointed-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
         if req.example_forms is not None:
-            value += ':table-forms-v2' + json.dumps(
+            value += ':table-forms-v3' + json.dumps(
                 {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
                 sort_keys=True, ensure_ascii=False,
             )
@@ -341,6 +341,183 @@ async def generate(req: GenerateRequest, request: Request):
         return await _generate_paid(req, cache_key)
     finally:
         _gate.release()
+
+
+_bundle_pending = set()
+_bundle_slots = asyncio.Semaphore(1)
+_BUNDLE_SECTIONS = ('examples', 'binyanim')
+
+
+class VerbBundleRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=200)
+
+
+def _bundle_snapshot(db, user, key):
+    record = personal_storage.lookup(db, 'verbs', user, key)
+    if record is None:
+        raise HTTPException(404, 'Personal table required')
+    ready = {section: bool(personal_storage.lookup(db, section, user, key))
+             for section in _BUNDLE_SECTIONS}
+    return record, ready
+
+
+def _bundle_status(user, key, ready):
+    return {**ready, 'pending': (user, key) in _bundle_pending}
+
+
+@app.get('/api/academy-test/storage/bundle')
+def read_verb_bundle(key: Annotated[str, Field(min_length=1, max_length=200)], request: Request):
+    with personal_storage.database() as db:
+        user = personal_storage.require_session(db, request)
+        _, ready = _bundle_snapshot(db, user, key)
+    return _bundle_status(user, key, ready)
+
+
+@app.post('/api/academy-test/storage/bundle')
+async def prepare_verb_bundle(item: VerbBundleRequest, request: Request, tasks: BackgroundTasks):
+    personal_storage.same_origin(request)
+    with personal_storage.database() as db:
+        user = personal_storage.require_session(db, request)
+        record, ready = _bundle_snapshot(db, user, item.key)
+    missing = [section for section, exists in ready.items() if not exists]
+    job = (user, item.key)
+    if missing and job not in _bundle_pending:
+        if len(_bundle_pending) >= 24:
+            raise HTTPException(429, 'AI server busy; try later')
+        _bundle_pending.add(job)
+        tasks.add_task(_prepare_verb_bundle, user, item.key, record, missing, request)
+    return _bundle_status(user, item.key, ready)
+
+
+def _bundle_example_request(record, root, binyan):
+    data = record['data']
+    forms = {}
+    for tense in ('present', 'past', 'future', 'imperative'):
+        if tense == 'imperative' and binyan in ('pual', 'hufal'):
+            continue
+        candidates = [
+            _pointed(word)
+            for row in data.get(tense, [])
+            for word in re.split(r'[,;/\n]', row['he'])
+            if re.fullmatch(r'[א-ת][א-ת\u0591-\u05c7]*', word.strip())
+            and _bare_he(word.strip()) != word.strip()
+        ]
+        if candidates:
+            forms[tense] = list(dict.fromkeys(candidates))[:11]
+    return GenerateRequest(section='examples', topic=data['infinitive']['he'],
+                           root=root, binyan=binyan, test_namespace='trial-examples-v2',
+                           example_imperative='imperative' in forms, example_forms=forms)
+
+
+def _bundle_binyanim(result, root, conjugation):
+    bins = {}
+    forms = set()
+    for row in result['entries']:
+        grammar = row['grammar']
+        if _normalize_lexical_root(grammar['root']) != root:
+            raise ValueError('Unexpected root in bundle')
+        he = _pointed(row['he'])
+        if he != '—' and he not in forms:
+            binyan = grammar['binyan']
+            if binyan in ('paal', 'nifal', 'piel', 'pual', 'hifil', 'hufal', 'hitpael') and binyan not in bins:
+                bins[binyan] = {'id': binyan, **{lang: row[lang] for lang in TRANSLATIONS}}
+                forms.add(he)
+    if root == 'תפר':
+        # Match the dictionary-verified sewing forms already used by the Roots page.
+        hitpael = bins.get('hitpael')
+        if hitpael and (
+            _bare_he(hitpael['he']) in ('להתפתר', 'להתפטר')
+            or re.search(r'уволен|звільнен|fired|dismissed',
+                         ' '.join(hitpael[lang] for lang in ('ru', 'uk', 'en')), re.I)
+        ):
+            del bins['hitpael']
+        paal = bins.pop('paal', {'id': 'paal', 'he': 'לִתְפּוֹר', 'ru': 'шить',
+                                'uk': 'шити', 'en': 'to sew'})
+        bins.pop('nifal', None)
+        nifal = {'id': 'nifal', 'he': 'לְהִיתָפֵר', 'ru': 'сшиваться',
+                 'uk': 'зшиватися', 'en': 'to be sewn'}
+        bins = {'paal': paal, 'nifal': nifal, **bins}
+    if root == 'אנח':
+        bins['nifal'] = {'id': 'nifal', 'he': 'לְהֵיאָנֵחַ', 'ru': 'вздыхать',
+                         'uk': 'зітхати', 'en': 'to sigh'}
+    if root == 'כתב':
+        bins['hifil'] = {'id': 'hifil', 'he': 'לְהַכְתִּיב', 'ru': 'диктовать',
+                         'uk': 'диктувати', 'en': 'to dictate'}
+        bins['hufal'] = {'id': 'hufal', 'he': 'הֻכְתַּב', 'ru': 'был продиктован',
+                         'uk': 'був продиктований', 'en': 'was dictated', 'past_translation': True}
+
+    selected = conjugation['binyan']
+    heading = conjugation['infinitive']
+    passive = selected in ('pual', 'hufal')
+    if passive:
+        past = conjugation['past'][3]
+        if all(isinstance(past.get(lang), str) and past[lang].strip() not in ('', '—') for lang in TRANSLATIONS):
+            heading = past
+    if all(isinstance(heading.get(lang), str) and heading[lang].strip() not in ('', '—') for lang in TRANSLATIONS):
+        selected_entry = {'id': selected, **{lang: heading[lang] for lang in TRANSLATIONS}}
+        if passive and heading is not conjugation['infinitive']:
+            selected_entry['past_translation'] = True
+        # A mistaken entry in another binyan must not hide the table's own form.
+        bins = {binyan: item for binyan, item in bins.items()
+                if binyan == selected or _pointed(item['he']) != _pointed(heading['he'])}
+        bins[selected] = selected_entry
+
+    order = ('paal', 'nifal', 'piel', 'pual', 'hifil', 'hufal', 'hitpael')
+    return personal_storage.BinyanList(
+        root=root, bins=[bins[binyan] for binyan in order if binyan in bins]
+    ).model_dump(exclude_defaults=True)
+
+
+async def _bundle_generate(req, request):
+    for attempt in range(5):
+        try:
+            return await generate(req, request)
+        except HTTPException as error:
+            if error.detail != 'AI server busy; try later' or attempt == 4:
+                raise
+            await asyncio.sleep(2 ** attempt)
+
+
+async def _prepare_bundle_section(user, key, record, section, request):
+    try:
+        from starlette.concurrency import run_in_threadpool
+
+        def current():
+            with personal_storage.database() as db:
+                return (personal_storage.lookup(db, 'verbs', user, key) == record
+                        and not personal_storage.lookup(db, section, user, key))
+
+        if not await run_in_threadpool(current):
+            return
+        data = record['data']
+        root = _normalize_lexical_root(data['root'])
+        if section == 'examples':
+            req = _bundle_example_request(record, root, data['binyan'])
+            value = (await _bundle_generate(req, request))['sentences']
+        else:
+            req = GenerateRequest(section='roots', topic=root, root=root, test_namespace='test20261124')
+            value = _bundle_binyanim(await _bundle_generate(req, request), root, data)
+
+        def store_bundle_part():
+            with personal_storage.database() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if (personal_storage.lookup(db, 'verbs', user, key) == record
+                        and not personal_storage.lookup(db, section, user, key)):
+                    personal_storage.store(db, section, user, key, value)
+
+        await run_in_threadpool(store_bundle_part)
+    except Exception:
+        logger.exception('Could not prepare saved verb bundle section=%s', section)
+
+
+async def _prepare_verb_bundle(user, key, record, sections, request):
+    try:
+        async with _bundle_slots:
+            await asyncio.gather(*(
+                _prepare_bundle_section(user, key, record, section, request) for section in sections
+            ))
+    finally:
+        _bundle_pending.discard((user, key))
 
 
 def _missing_verb_slots(data):
@@ -797,8 +974,15 @@ def _validate_varied_examples(data, req):
             raise ValueError(f'Expected a {tense} example')
         if any(row[lang].strip() == '—' for lang in ('ru', 'uk', 'en')):
             raise ValueError(f'{tense}: translation missing')
-        if req.example_forms is not None and not _uses_table_form(row['he'], req.example_forms[tense]):
-            raise ValueError(f'{tense}: none of the supplied table forms appears in the sentence')
+        if req.example_forms is not None:
+            forms = req.example_forms[tense]
+            if not _uses_table_form(row['he'], forms):
+                raise ValueError(f'{tense}: none of the supplied table forms appears in the sentence')
+            if tense == 'imperative':
+                words = _example_words(row['he'])
+                if any(word in ('אַל', 'וְאַל') and _uses_table_form(next_word, forms)
+                       for word, next_word in zip(words, words[1:])):
+                    raise ValueError('imperative: אַל requires a future form; use an affirmative command')
     if len({unicodedata.normalize('NFC', row['he'].strip()) for row in rows}) != len(rows):
         raise ValueError('Repeated example sentences')
     return data
@@ -847,7 +1031,8 @@ async def _generate_table_examples(req, client):
         'join before, verb and after as separate words. An empty fragment is allowed at the '
         'beginning or end. Put all appropriate vowel points on every Hebrew word, including '
         'pronouns, prepositions and articles, and use ordinary words rather than acronyms. '
-        'For imperative use a direct command, and preserve the passive voice where relevant. '
+        'For imperative use an affirmative command; never use אַל or a tense substitution. '
+        'Preserve the passive voice where relevant. '
         'Translate that same complete assembled sentence into Russian, Ukrainian and English '
         'in ru, uk and en. Use varied simple situations. Do not include explanations.'
     )

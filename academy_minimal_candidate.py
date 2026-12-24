@@ -7,6 +7,7 @@ import threading
 import hashlib
 import asyncio
 import unicodedata
+import re
 from exercise_templates import EXERCISE_TEMPLATES
 
 # Independent rotation for each exercise category.
@@ -22,16 +23,19 @@ def _next_exercise_template(category):
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
 load_dotenv('/opt/hebrewverbs-ai/.env')
 logger = logging.getLogger('hebrewverbs.ai')
 app = FastAPI(title='HebrewVerbs AI API')
+
+import academy_test_storage as personal_storage
+app.include_router(personal_storage.router)
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -45,14 +49,19 @@ app.add_middleware(
 
 Section = Literal['reading', 'verbs', 'prepositions', 'words', 'examples', 'roots']
 Level = Literal['beginner', 'intermediate', 'advanced']
+ExampleTense = Literal['present', 'past', 'future', 'imperative']
+ExampleForm = Annotated[str, Field(max_length=64, pattern=r'^[א-ת][א-ת\u0591-\u05c7]*$')]
+ExampleFormList = Annotated[list[ExampleForm], Field(min_length=1, max_length=11)]
 
 class GenerateRequest(BaseModel):
     section: Section
     topic: str = Field(min_length=1, max_length=120)
     level: Level = 'beginner'
-    test_namespace: Literal['test20261124', 'analogtest20261125'] | None = None
+    test_namespace: Literal['test20261124', 'analogtest20261125', 'trial-examples-v1', 'trial-examples-v2'] | None = None
     binyan: Literal['paal','nifal','piel','pual','hifil','hufal','hitpael'] | None = None
     root: str | None = Field(default=None, max_length=8)
+    example_imperative: bool = True
+    example_forms: dict[ExampleTense, ExampleFormList] | None = None
 
 # All translations are generated in a single API call, regardless of UI language.
 CONFIG = {
@@ -92,7 +101,16 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace in ('test20261124', 'analogtest20261125'):
-        value += ':academy-master-recovered-v4'
+        value += ':academy-analog-by-tense-v5'
+    if req.section == 'roots' and req.test_namespace:
+        value += ':attested-passive-v1'
+    if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
+        value += ':pointed-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
+        if req.example_forms is not None:
+            value += ':table-forms-v2' + json.dumps(
+                {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
+                sort_keys=True, ensure_ascii=False,
+            )
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
 
@@ -133,7 +151,7 @@ def _text_fields(obj, label):
         if not isinstance(obj.get(key), str) or not obj[key].strip():
             raise ValueError(f'{label}: missing {key}')
 
-def validate_result(data, section):
+def validate_result(data, section, *, passive_roots=False):
     if not isinstance(data, dict):
         raise ValueError('Expected JSON object')
     if data.get('section') != section:
@@ -160,8 +178,13 @@ def validate_result(data, section):
             if grammar['binyan'] in seen:
                 raise ValueError('Duplicate root binyan')
             seen.add(grammar['binyan'])
-            if not isinstance(item.get('he'), str) or not item['he'].startswith('ל'):
-                raise ValueError('Root entry is not a Hebrew infinitive')
+            form = item.get('he')
+            passive = passive_roots and grammar['binyan'] in ('pual', 'hufal')
+            if not isinstance(form, str) or not form or (not passive and not form.startswith('ל')):
+                raise ValueError('Invalid root entry form')
+            if passive and (form.startswith('ל') or form == _bare_he(form)
+                            or not all('א' <= letter <= 'ת' for letter in _bare_he(form))):
+                raise ValueError('Expected pointed passive past form')
     if section == 'verbs':
         slots = [('present', 11), ('past', 9), ('future', 9), ('imperative', 4)]
         expected_slots = [(tense, slot) for tense, count in slots for slot in range(count)]
@@ -196,7 +219,7 @@ def validate_result(data, section):
     return data
 
 
-def _instructions(section, level):
+def _instructions(section, level, *, passive_roots=False):
     config = CONFIG[section]
     kind = config['kind']
     count = config['count']
@@ -215,26 +238,27 @@ def _instructions(section, level):
             'paal, nifal, piel, pual, hifil, hufal, hitpael. '
             'This is a FILTERING task, NOT a task to fill seven slots. '
             'Return ONLY binyanim with a genuinely attested Modern Hebrew verb of this exact root '
-            'and a genuinely used infinitive. The output may contain any number from ONE to SEVEN. '
-            'Never include a binyan merely because its morphological pattern could theoretically be formed. '
-            'For every candidate, check actual lexical usage and its dictionary meaning BEFORE inclusion. '
-            'If you cannot confidently substantiate that verb and its infinitive as genuinely used, OMIT it. '
-            'Especially scrutinize passive pual and hufal: a passive participle or finite passive form '
-            'does NOT establish that a standalone infinitive is used. Omit these binyanim if the '
-            'infinitive is only hypothetical or unattested. '
-            'Each entry.he must be an actual fully pointed Hebrew INFINITIVE beginning with ל, '
-            'never a participle, finite form, or root alone. '
+            'The output may contain any number from ONE to SEVEN. '
+            'Never include a binyan merely because its pattern could theoretically be formed. '
+            'Check actual lexical usage and dictionary meaning before inclusion. '
+            + ('For Pual and Hufal, return the attested, fully pointed third-person masculine singular '
+               'past form in he, since those binyanim have no infinitive. For every other binyan '
+               'return an attested, fully pointed infinitive beginning with ל. '
+               if passive_roots else
+               'Return an attested, fully pointed infinitive beginning with ל. '
+               'Omit binyanim with no attested infinitive, including passive binyanim. ')
+            +
             'Each entry.grammar must contain binyan (one of paal,nifal,piel,pual,hifil,hufal,hitpael) '
             'and root (the same unpointed Hebrew root in every entry). '
-            'At most ONE entry per binyan; do not duplicate infinitives. '
-            'For each included infinitive supply its own precise, idiomatic ru, uk and en meaning, '
+            'At most ONE entry per binyan; do not duplicate Hebrew forms. '
+            'For each included form supply its own precise, idiomatic ru, uk and en meaning, '
             'not a mechanically copied translation of another binyan. '
             'Prefer one or two words per translation, without synonym lists. '
             'Check that the translation corresponds to this EXACT binyan and not another derivative. '
             'For example, the hifil of נשא, לְהַשִּׂיא, can mean to marry off; '
             'it does not simply mean to carry. '
             'Before returning JSON, review every included binyan for attestation, '
-            'real infinitive, correct niqqud and semantic accuracy. '
+            'correct form, niqqud and semantic accuracy. '
             'If uncertain, exclude rather than invent. '
             'Return only the existing API JSON format, not JavaScript. '
         )
@@ -317,6 +341,140 @@ async def generate(req: GenerateRequest, request: Request):
         return await _generate_paid(req, cache_key)
     finally:
         _gate.release()
+
+
+_bundle_pending = set()
+_bundle_slots = asyncio.Semaphore(1)
+_BUNDLE_SECTIONS = ('examples', 'binyanim')
+
+
+class VerbBundleRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=200)
+
+
+def _bundle_snapshot(db, user, key):
+    record = personal_storage.lookup(db, 'verbs', user, key)
+    if record is None:
+        raise HTTPException(404, 'Personal table required')
+    ready = {section: bool(personal_storage.lookup(db, section, user, key))
+             for section in _BUNDLE_SECTIONS}
+    return record, ready
+
+
+def _bundle_status(user, key, ready):
+    return {**ready, 'pending': (user, key) in _bundle_pending}
+
+
+@app.get('/api/academy-test/storage/bundle')
+def read_verb_bundle(key: Annotated[str, Field(min_length=1, max_length=200)], request: Request):
+    with personal_storage.database() as db:
+        user = personal_storage.require_session(db, request)
+        _, ready = _bundle_snapshot(db, user, key)
+    return _bundle_status(user, key, ready)
+
+
+@app.post('/api/academy-test/storage/bundle')
+async def prepare_verb_bundle(item: VerbBundleRequest, request: Request, tasks: BackgroundTasks):
+    personal_storage.same_origin(request)
+    with personal_storage.database() as db:
+        user = personal_storage.require_session(db, request)
+        record, ready = _bundle_snapshot(db, user, item.key)
+    missing = [section for section, exists in ready.items() if not exists]
+    job = (user, item.key)
+    if missing and job not in _bundle_pending:
+        if len(_bundle_pending) >= 24:
+            raise HTTPException(429, 'AI server busy; try later')
+        _bundle_pending.add(job)
+        tasks.add_task(_prepare_verb_bundle, user, item.key, record, missing, request)
+    return _bundle_status(user, item.key, ready)
+
+
+def _bundle_example_request(record, root, binyan):
+    data = record['data']
+    forms = {}
+    for tense in ('present', 'past', 'future', 'imperative'):
+        if tense == 'imperative' and binyan in ('pual', 'hufal'):
+            continue
+        candidates = [
+            _pointed(word)
+            for row in data.get(tense, [])
+            for word in re.split(r'[,;/\n]', row['he'])
+            if re.fullmatch(r'[א-ת][א-ת\u0591-\u05c7]*', word.strip())
+            and _bare_he(word.strip()) != word.strip()
+        ]
+        if candidates:
+            forms[tense] = list(dict.fromkeys(candidates))[:11]
+    return GenerateRequest(section='examples', topic=data['infinitive']['he'],
+                           root=root, binyan=binyan, test_namespace='trial-examples-v2',
+                           example_imperative='imperative' in forms, example_forms=forms)
+
+
+def _bundle_binyanim(result, root):
+    bins = {}
+    forms = set()
+    for row in result['entries']:
+        grammar = row['grammar']
+        if _normalize_lexical_root(grammar['root']) != root:
+            raise ValueError('Unexpected root in bundle')
+        he = _pointed(row['he'])
+        if he != '—' and he not in forms:
+            binyan = grammar['binyan']
+            if binyan in ('paal', 'nifal', 'piel', 'pual', 'hifil', 'hufal', 'hitpael') and binyan not in bins:
+                bins[binyan] = {'id': binyan, **{lang: row[lang] for lang in TRANSLATIONS}}
+                forms.add(he)
+    return personal_storage.BinyanList(root=root, bins=list(bins.values())).model_dump(exclude_defaults=True)
+
+
+async def _bundle_generate(req, request):
+    for attempt in range(5):
+        try:
+            return await generate(req, request)
+        except HTTPException as error:
+            if error.detail != 'AI server busy; try later' or attempt == 4:
+                raise
+            await asyncio.sleep(2 ** attempt)
+
+
+async def _prepare_bundle_section(user, key, record, section, request):
+    try:
+        from starlette.concurrency import run_in_threadpool
+
+        def current():
+            with personal_storage.database() as db:
+                return (personal_storage.lookup(db, 'verbs', user, key) == record
+                        and not personal_storage.lookup(db, section, user, key))
+
+        if not await run_in_threadpool(current):
+            return
+        data = record['data']
+        root = _normalize_lexical_root(data['root'])
+        if section == 'examples':
+            req = _bundle_example_request(record, root, data['binyan'])
+            value = (await _bundle_generate(req, request))['sentences']
+        else:
+            req = GenerateRequest(section='roots', topic=root, root=root, test_namespace='test20261124')
+            value = _bundle_binyanim(await _bundle_generate(req, request), root)
+
+        def store_bundle_part():
+            with personal_storage.database() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if (personal_storage.lookup(db, 'verbs', user, key) == record
+                        and not personal_storage.lookup(db, section, user, key)):
+                    personal_storage.store(db, section, user, key, value)
+
+        await run_in_threadpool(store_bundle_part)
+    except Exception:
+        logger.exception('Could not prepare saved verb bundle section=%s', section)
+
+
+async def _prepare_verb_bundle(user, key, record, sections, request):
+    try:
+        async with _bundle_slots:
+            await asyncio.gather(*(
+                _prepare_bundle_section(user, key, record, section, request) for section in sections
+            ))
+    finally:
+        _bundle_pending.discard((user, key))
 
 
 def _missing_verb_slots(data):
@@ -405,12 +563,44 @@ def _academy_matches(academy, topic, binyan=None, root=None):
     return matches
 
 
+def _academic_analog_candidates(candidates, root, passive):
+    def radical_type(letter):
+        if letter in 'וינא':
+            return letter
+        if letter in 'החע':
+            return 'guttural'
+        return 'regular'
+
+    shape = tuple(map(radical_type, root))
+    doubled = len(root) > 1 and root[-1] == root[-2]
+    required = {'present': 4, 'past': 9, 'future': 9}
+    if not passive:
+        required['imperative'] = 4
+
+    eligible = []
+    for record in candidates:
+        other = record['root']
+        if record['status'] not in ('APPROVED', 'RECOVERED') or len(other) != len(root):
+            continue
+        forms = record['forms']
+        if any(len(forms.get(tense, [])) != size or not all(forms[tense])
+               for tense, size in required.items()):
+            continue
+        other_shape = tuple(map(radical_type, other))
+        distance = sum(a != b for a, b in zip(shape, other_shape))
+        repeated_mismatch = doubled != (other[-1] == other[-2])
+        rank = (distance, repeated_mismatch, record['status'] != 'APPROVED',
+                -sum(a == b for a, b in zip(root, other)), record['id'])
+        eligible.append((rank, record))
+    return [record for _, record in sorted(eligible, key=lambda item: item[0])[:8]]
+
+
 async def _generate_test_verbs(req, cache_key, client):
     model = os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1')
     def obj(properties):
         return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
     string = {'type':'string'}
-    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael']},'infinitive':obj({k:string for k in TRANSLATIONS})})
+    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael','unknown']},'infinitive':obj({k:string for k in TRANSLATIONS})})
     forms_schema = obj({k:{'type':'array','items':string} for k in _VERB_SLOTS})
     labels_schema = obj({k:{'type':'array','items':obj({lang:string for lang in ('ru','uk','en')})} for k in _VERB_SLOTS})
     async def ask(instruction, payload, schema, name):
@@ -453,8 +643,10 @@ async def _generate_test_verbs(req, cache_key, client):
         target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':dict(zip(TRANSLATIONS, (r['infinitive'], *meanings)))}
     else:
         target = await ask(
-            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). For учиться / learn / study prefer לִלְמֹד; for учить / teach prefer לְלַמֵּד. Do not confuse these with apprenticeship. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. Do not conjugate yet.',
+            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). For учиться / learn / study prefer לִלְמֹד; for учить / teach prefer לְלַמֵּד. Do not confuse these with apprenticeship. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan},identity_schema,'verb_identity')
+    if target['binyan'] == 'unknown':
+        raise HTTPException(404, detail='verb_not_found')
     inf = target['infinitive']
     _text_fields(inf,'infinitive')
     root = _normalize_lexical_root(target['root'])
@@ -465,7 +657,6 @@ async def _generate_test_verbs(req, cache_key, client):
         raise ValueError('Requested root or binyan mismatch')
     if binyan not in ('pual','hufal') and inf['he'] != '—' and (not inf['he'].startswith('ל') or _bare_he(inf['he']) == inf['he']):
         raise ValueError('Expected pointed infinitive')
-    paradigm = None
     order = {'present':4,'past':9,'future':9,'imperative':4}
     identity = {'root':root,'binyan':binyan,'infinitive':inf}
     candidates = [r for r in academy if r['binyan_api'] == binyan and r['status'] != 'RECOVERED_INCOMPLETE']
@@ -479,31 +670,56 @@ async def _generate_test_verbs(req, cache_key, client):
     passive = binyan in ('pual','hufal')
     if passive:
         inf['he'] = '—'
+    selected_analogs = {}
     if exact:
         identity['academy_reference'] = exact
-    else:
-        def signature(r):
-            return tuple(c if c in 'אהחעויונ' else 'C' for c in r)
-        identity['academy_references'] = sorted((r for r in candidates if r['status']=='APPROVED'), key=lambda r: (len(r['root']) != len(root), signature(r['root']) != signature(root), -sum(a==b for a,b in zip(r['root'],root))))[:8]
-    if exact:
         if not passive:
             inf['he'] = exact['infinitive']
         hebrew = {t:[variants[0] for variants in exact['forms'][t]]
                   for t in order if not (passive and t == 'imperative')}
-    elif paradigm:
-        hebrew = {t:w.split() for t,w in zip(order,paradigm[1:])}
     else:
-        instruction = ('Conjugate ONLY the locked lexical identity. Return JSON arrays of pointed Hebrew strings only. Present: masculine singular,feminine singular,masculine plural,feminine plural. Past and future: I,you m,you f,he,she,we,you m plural,you f plural,they. Imperative: you m,you f,you m plural,you f plural. Use — for any genuinely nonexistent grammatical form. Never substitute a different binyan. No pronouns or translations. If candidate_analogs are supplied, use only morphologically compatible patterns as experimental guidance; never copy their root or assume their niqqud is correct.')
-        if req.test_namespace in ('test20261124', 'analogtest20261125'):
-            instruction += ' For an exact academy_reference, use its infinitive and listed forms, choosing one listed variant per slot. For approved academy_references only, select compatible patterns separately by tense, considering weak radicals, gutturals, assimilation and lexical vowel class; ignore incompatible examples; do not infer future vowels from the root alone. Preserve lexical identity and check all niqqud before answering.'
-        schema = forms_schema
+        references = _academic_analog_candidates(candidates, root, passive)
+        references_by_id = {r['id']: r for r in references}
+        identity['query'] = req.topic
+        identity['academy_references'] = [
+            {k:r[k] for k in ('id','root','binyan_api','infinitives','forms')} for r in references
+        ]
+        instruction = (
+            'Conjugate only the requested lexical identity. Check that the supplied Hebrew query, '
+            'when it is an inflected form, belongs to the conjugation and preserve its supplied vowel points. '
+            'For each tense independently select a morphologically compatible academy reference. '
+            'Check weak radicals, gutturals, assimilation, repeated radicals and lexical vowel class. '
+            'In analog_ids give the supplied reference id for that tense, or an empty string if no '
+            'reference is compatible. Use its pattern, never its lexical root or its table verbatim. '
+            'Do not infer future stem vowels from the root alone. '
+            'Return pointed Hebrew strings only inside forms, with no pronouns or translations. '
+            'Present: masculine singular, feminine singular, masculine plural, feminine plural. '
+            'Past and future: I, you masculine, you feminine, he, she, we, you masculine plural, '
+            'you feminine plural, they. Imperative: you masculine, you feminine, '
+            'you masculine plural, you feminine plural. Use — for a genuinely unavailable form.'
+        )
         if is_hulad:
             instruction += ' Use הוּלַד in the third-person masculine singular past slot.'
+        properties = forms_schema['properties']
         if passive:
-            schema = obj({k:v for k,v in forms_schema['properties'].items() if k != 'imperative'})
-            instruction += ' Omit imperative entirely; the program supplies absent slots.'
-        hebrew = await ask(instruction,identity,schema,'verb_forms')
-        hebrew = await ask(instruction+' Audit the candidate for root, binyan, person and niqqud; return corrected arrays.',{'identity':identity,'candidate':hebrew},schema,'verb_audit')
+            properties = {k:v for k,v in properties.items() if k != 'imperative'}
+            instruction += ' Omit imperative from forms and analog_ids.'
+        schema = obj({'forms':obj(properties), 'analog_ids':obj(dict.fromkeys(properties,string))})
+        draft = await ask(instruction, identity, schema, 'verb_forms')
+        audited = await ask(
+            instruction+' Audit and correct root, binyan, person, vowel points, and selection of analogs.',
+            {'identity':identity,'candidate':draft},schema,'verb_audit')
+        hebrew = audited['forms']
+        selected_analogs = {tense: ref for tense,ref in audited['analog_ids'].items() if ref}
+        if any(ref not in references_by_id for ref in selected_analogs.values()):
+            raise ValueError('Unknown academy analog')
+        for tense, words in hebrew.items():
+            for reference in references:
+                source_forms = reference['forms'].get(tense, [])
+                if (reference['root'] != root and source_forms and len(words) == len(source_forms)
+                        and all(_bare_he(word) in {_bare_he(v) for v in variants}
+                                for word,variants in zip(words,source_forms))):
+                    raise ValueError('Generated forms copied another root')
     if is_hulad and _pointed(hebrew['past'][3]) != _pointed(req.topic):
         # The user supplied the exact third-person masculine singular past form.
         if exact and not any(_pointed(x) == _pointed(req.topic) for x in exact['forms']['past'][3]):
@@ -518,6 +734,12 @@ async def _generate_test_verbs(req, cache_key, client):
         for word in rows:
             if not isinstance(word,str) or word!='—' and (not _bare_he(word) or not all('א' <= c <= 'ת' for c in _bare_he(word)) or word==_bare_he(word)):
                 raise ValueError('Invalid pointed form')
+    if not exact:
+        query = _pointed(req.topic)
+        if all('א' <= c <= 'ת' for c in _bare_he(query)) and query != _bare_he(query):
+            forms = [inf['he'], *(word for tense in order for word in hebrew[tense])]
+            if query not in {_pointed(word) for word in forms}:
+                raise ValueError('Generated table does not contain the requested pointed form')
     ms,fs,mp,fp=map(_bare_he,hebrew['present'])
     if '—' not in (ms,fs,mp,fp) and (not mp.endswith('ים') or not fp.endswith('ות') or len({w.startswith('מ') for w in (ms,fs,mp,fp)})!=1):
         raise ValueError('Mixed present patterns')
@@ -540,6 +762,8 @@ async def _generate_test_verbs(req, cache_key, client):
         if topic['he'] == '—':
             raise ValueError('Missing dictionary form')
     data=validate_result({'section':'verbs','topic':topic,'infinitive':grammatical_infinitive,'forms':forms,'level':req.level,'root':root,'binyan':binyan},'verbs')
+    if not exact:
+        data['academy_analogs'] = selected_analogs
     with _db() as conn:
         conn.execute('INSERT OR REPLACE INTO cache(cache_key,result) VALUES (?,?)',(cache_key,json.dumps(data,ensure_ascii=False)))
     return data
@@ -624,23 +848,205 @@ async def _generate_verbsdb(req, cache_key, client):
                      (cache_key,json.dumps(data,ensure_ascii=False)))
     return data
 
+def _complete_test_root_list(data, requested_root):
+    entries = data['entries']
+    roots = {_normalize_lexical_root(item['grammar']['root']) for item in entries}
+    if len(roots) != 1 or requested_root and roots != {_normalize_lexical_root(requested_root)}:
+        raise ValueError('Unexpected root in binyan list')
+    root = roots.pop()
+    seen = {item['grammar']['binyan'] for item in entries}
+    path = Path(__file__).with_name('academy_master.json')
+    with path.open(encoding='utf-8') as source:
+        for record in json.load(source):
+            binyan = record['binyan_api']
+            if record['root'] != root or binyan in seen or record['status']=='RECOVERED_INCOMPLETE':
+                continue
+            he = record['forms']['past'][3][0] if binyan in ('pual','hufal') else record['infinitive']
+            if not he or he == '—':
+                continue
+            entries.append({'he': he, 'grammar': {'root': root, 'binyan': binyan},
+                            **{lang: record.get(lang) or he for lang in ('ru','uk','en')}})
+            seen.add(binyan)
+    return data
+
+
+def _example_tenses(req):
+    tenses = ['present', 'past', 'future']
+    if req.example_imperative and req.binyan not in ('pual', 'hufal'):
+        tenses.append('imperative')
+    return tenses
+
+
+def _varied_example_prompt(req):
+    tenses = ', '.join(_example_tenses(req))
+    return (
+        f'Write exactly one short natural Modern Hebrew sentence for each of these forms, in order: {tenses}. '
+        'Use the requested verb itself in that form. Write EVERY Hebrew word with full accurate niqqud, '
+        'including pronouns, articles and prepositions. Use common short words and avoid abbreviations. '
+        'Use a different grammatical person or number in each sentence: for example she in the present, '
+        'I in the past, we in the future and a plural addressee in a direct command. '
+        'When the verb is passive, use varied natural subjects and keep its passive meaning. '
+        'Vary the situations and vocabulary. Translate each sentence into Russian, Ukrainian and English, '
+        'preserving the tense, person and imperative meaning. Use JSON with section set to examples and '
+        'sentences containing objects with tense, he, ru, uk and en. Use the exact English tense keys above.'
+    )
+
+
+def _example_words(sentence):
+    return re.findall(r'[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*',
+                      unicodedata.normalize('NFC', sentence))
+
+
+def _example_form_key(word):
+    normalized = re.sub(r'[\u0591-\u05af\u05bd]', '', unicodedata.normalize('NFD', word))
+    return normalized.replace('וֹ', 'ֹ')
+
+
+def _uses_table_form(sentence, forms):
+    expected = {_example_form_key(form) for form in forms}
+    return any(
+        _example_form_key(word) in expected or
+        _example_form_key(re.sub(r'^(?:וְ|וּ|שֶׁ)', '', unicodedata.normalize('NFD', word))) in expected
+        for word in _example_words(sentence)
+    )
+
+
+def _fully_pointed_sentence(sentence):
+    words = _example_words(sentence)
+    return bool(words) and all(re.search(r'[\u05b0-\u05bb\u05c7]|וּ', word) for word in words)
+
+
+def _validate_varied_examples(data, req):
+    if not isinstance(data, dict) or data.get('section') != 'examples':
+        raise ValueError('Expected examples')
+    rows = data.get('sentences')
+    tenses = _example_tenses(req)
+    if not isinstance(rows, list) or len(rows) != len(tenses):
+        raise ValueError('Unexpected number of examples')
+    for index, (row, tense) in enumerate(zip(rows, tenses)):
+        _text_fields(row, f'sentences[{index}]')
+        if not _fully_pointed_sentence(row['he']):
+            raise ValueError(f'sentences[{index}]: missing Hebrew vowel marks')
+        if row.get('tense') != tense:
+            raise ValueError(f'Expected a {tense} example')
+        if any(row[lang].strip() == '—' for lang in ('ru', 'uk', 'en')):
+            raise ValueError(f'{tense}: translation missing')
+        if req.example_forms is not None and not _uses_table_form(row['he'], req.example_forms[tense]):
+            raise ValueError(f'{tense}: none of the supplied table forms appears in the sentence')
+    if len({unicodedata.normalize('NFC', row['he'].strip()) for row in rows}) != len(rows):
+        raise ValueError('Repeated example sentences')
+    return data
+
+
+def _assemble_table_examples(parts, tenses, forms):
+    if not isinstance(parts, dict) or set(parts) != set(tenses):
+        raise ValueError('Unexpected example tenses')
+    rows = []
+    for tense in tenses:
+        row = parts[tense]
+        if not isinstance(row, dict) or row.get('verb') not in forms[tense]:
+            raise ValueError(f'{tense}: invalid table form')
+        before, after = row['before'].strip(), row['after'].strip()
+        sentence = ' '.join(part for part in (before, row['verb']) if part)
+        if after:
+            sentence += ('' if after[0] in ',.!?;:׳״' else ' ') + after
+        rows.append({'tense': tense, 'he': sentence,
+                     **{lang: row[lang] for lang in ('ru', 'uk', 'en')}})
+    return {'section': 'examples', 'sentences': rows}
+
+
+async def _generate_table_examples(req, client):
+    tenses = _example_tenses(req)
+    if any(not req.example_forms.get(tense) for tense in tenses):
+        raise HTTPException(422, detail='The selected conjugation table lacks an example tense')
+    forms = {tense: list(dict.fromkeys(req.example_forms[tense])) for tense in tenses}
+
+    def exact_object(properties):
+        return {'type': 'object', 'properties': properties, 'required': list(properties),
+                'additionalProperties': False}
+
+    schema = exact_object({
+        tense: exact_object({
+            'verb': {'type': 'string', 'enum': options},
+            **{field: {'type': 'string'} for field in ('before', 'after', 'ru', 'uk', 'en')},
+        })
+        for tense, options in forms.items()
+    })
+    instruction = (
+        'Write one short, natural Modern Hebrew sentence for each supplied tense, using '
+        'one verb form from the supplied choices for that tense. Choose a form that fits '
+        'the subject, number, gender and meaning. For each sentence put the chosen form '
+        'in verb, the Hebrew text strictly before it in before, and the Hebrew text strictly '
+        'after it in after. Do not put the chosen verb into either fragment. The server will '
+        'join before, verb and after as separate words. An empty fragment is allowed at the '
+        'beginning or end. Put all appropriate vowel points on every Hebrew word, including '
+        'pronouns, prepositions and articles, and use ordinary words rather than acronyms. '
+        'For imperative use a direct command, and preserve the passive voice where relevant. '
+        'Translate that same complete assembled sentence into Russian, Ukrainian and English '
+        'in ru, uk and en. Use varied simple situations. Do not include explanations.'
+    )
+    payload = {'topic': req.topic, 'root': req.root, 'binyan': req.binyan,
+               'forms_by_tense': forms}
+    for attempt in range(2):
+        response = await client.chat.completions.create(
+            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1'),
+            temperature=0.2,
+            response_format={'type': 'json_schema', 'json_schema': {
+                'name': 'examples_from_table', 'strict': True, 'schema': schema,
+            }},
+            max_tokens=2200,
+            messages=[
+                {'role': 'system', 'content': instruction},
+                {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)},
+            ],
+        )
+        try:
+            parts = json.loads(response.choices[0].message.content)
+            data = _assemble_table_examples(parts, tenses, forms)
+            return _validate_varied_examples(data, req)
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            if attempt == 1:
+                raise ValueError('Table examples failed validation: ' + type(error).__name__) from error
+            payload['validation_feedback'] = (
+                'Redo every row. Use the correct verb option and fully vocalize every Hebrew word.'
+            )
+            if not isinstance(error, json.JSONDecodeError):
+                payload['validation_feedback'] += ' Issue: ' + str(error)
+
+
 async def _generate_paid(req: GenerateRequest, cache_key: str):
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         raise HTTPException(status_code=503, detail='AI service not configured')
-    client = AsyncOpenAI(api_key=key, timeout=90.0 if req.section == 'examples' or (req.test_namespace and req.section == 'roots') else 25.0, max_retries=0)
+    varied_examples = req.section == 'examples' and req.test_namespace == 'trial-examples-v2'
+    quick_examples = req.section == 'examples' and req.test_namespace == 'trial-examples-v1'
+    client = AsyncOpenAI(api_key=key, timeout=35.0 if quick_examples or varied_examples else 90.0 if req.section == 'examples' or (req.test_namespace and req.section == 'roots') else 25.0, max_retries=0)
     try:
+        if varied_examples and req.example_forms is not None:
+            data = await _generate_table_examples(req, client)
+            data['level'] = req.level
+            with _db() as conn:
+                conn.execute('INSERT OR REPLACE INTO cache(cache_key, result) VALUES (?, ?)',
+                             (cache_key, json.dumps(data, ensure_ascii=False)))
+            return data
         if req.section == 'verbs':
             verbs_client = AsyncOpenAI(api_key=key, timeout=180.0, max_retries=0)
             return await asyncio.wait_for(_generate_verbsdb(req, cache_key, verbs_client), timeout=360.0 if req.test_namespace else 190.0)
         response = await client.chat.completions.create(
-            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1') if req.test_namespace and req.section == 'roots' else os.getenv('HEBREWVERBS_AI_MODEL', 'gpt-4o-mini'),
+            model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL', 'gpt-4.1') if varied_examples or (req.test_namespace and req.section == 'roots') else os.getenv('HEBREWVERBS_AI_MODEL', 'gpt-4o-mini'),
             temperature=0.3,
             response_format={'type': 'json_object'},
-            max_tokens=12000,
+            max_tokens=1400 if varied_examples else 950 if quick_examples else 12000,
             messages=[
-                {'role': 'system', 'content': _instructions(req.section, req.level)},
-                {'role': 'user', 'content': f'Topic: {req.topic}'},
+                {'role': 'system', 'content': _varied_example_prompt(req) if varied_examples else (
+                    'Generate exactly three short, natural Modern Hebrew example sentences using the requested verb. '
+                    'Use accurate niqqud and translate each into Russian, Ukrainian and English. '
+                    'Return only a JSON object with section set to examples and sentences containing three objects. '
+                    'Each sentence must contain only he, ru, uk and en strings. Do not include word-by-word analysis.'
+                    if quick_examples else _instructions(req.section, req.level, passive_roots=bool(req.test_namespace and req.section=='roots'))
+                )},
+                {'role': 'user', 'content': f'Topic: {req.topic}' + (f'. Required root: {req.root}' if req.section=='roots' and req.root else '')
+                 + (f'. Required binyan: {req.binyan}. Root: {req.root}.' if varied_examples and req.binyan and req.root else '')},
             ],
         )
         raw = response.choices[0].message.content
@@ -744,7 +1150,18 @@ async def _generate_paid(req: GenerateRequest, cache_key: str):
                 + [('imperative', i) for i in range(4)]
             )
             data['forms'] = [collected[key] for key in order]
-        data = validate_result(data, req.section)
+        test_roots = bool(req.test_namespace and req.section=='roots')
+        if varied_examples:
+            data = _validate_varied_examples(data, req)
+        elif quick_examples:
+            if data.get('section') != 'examples' or not isinstance(data.get('sentences'), list) or len(data['sentences']) != 3:
+                raise ValueError('Expected three trial examples')
+            for index, sentence in enumerate(data['sentences']):
+                _text_fields(sentence, f'sentences[{index}]')
+        else:
+            data = validate_result(data, req.section, passive_roots=test_roots)
+        if test_roots:
+            data = validate_result(_complete_test_root_list(data, req.root), req.section, passive_roots=True)
         data['level'] = req.level
         with _db() as conn:
             conn.execute('INSERT OR REPLACE INTO cache(cache_key, result) VALUES (?, ?)', (cache_key, json.dumps(data, ensure_ascii=False)))

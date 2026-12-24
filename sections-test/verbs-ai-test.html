@@ -157,6 +157,34 @@ async function storageRequest(path,method,body){
  if(data.trial){remainingTrial=data.trial;renderTrialLimits();}
  return data;
 }
+const bundleStarts=new Map();
+function startVerbBundle(record){
+ if(!record.autoExtras)return Promise.resolve(null);
+ var pendingBundle=bundleStarts.get(record.base);
+ if(pendingBundle)return pendingBundle;
+ var request=storageRequest('/bundle','POST',{key:record.base}).catch(error=>{
+  console.warn('Related materials could not be queued',error);
+  return null;
+ }).finally(()=>bundleStarts.delete(record.base));
+ bundleStarts.set(record.base,request);
+ return request;
+}
+const bundleWaiting={
+ examples:{ru:'Готовим примеры для этого глагола…',uk:'Готуємо приклади для цього дієслова…',en:'Preparing examples for this verb…'},
+ binyanim:{ru:'Готовим список биньянов…',uk:'Готуємо список біньянів…',en:'Preparing the binyan list…'}
+};
+async function waitForBundle(record,section,stillSelected){
+ var status=await startVerbBundle(record);
+ if(!status||!stillSelected())return false;
+ if(status.pending&&!status[section])note(bundleWaiting[section][lang()]);
+ for(var attempt=0;status.pending&&!status[section]&&attempt<30;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,2000));
+  if(!stillSelected())return false;
+  status=await storageRequest('/bundle?key='+encodeURIComponent(record.base));
+ }
+ if(stillSelected())note('');
+ return Boolean(status[section]&&stillSelected());
+}
 function personalStorage(){
  if(storageReady)return storageReady;
  storageReady=(async function(){
@@ -318,6 +346,10 @@ window.__openPersonalRoot=async function(key){
   note('');
   if(showKnownPrintRoot(record))return;
   var result=(await storageRequest(binyanPath(record))).binyanim;
+  var stillSelected=()=>selectedRootRecord===record&&mode()==='roots';
+  if(!result&&record.autoExtras&&stillSelected()&&await waitForBundle(record,'binyanim',stillSelected)){
+   result=(await storageRequest(binyanPath(record))).binyanim;
+  }
   await showSavedRoot(record,result||knownSewingRoot(record)||knownUpgradeRoot(record));
  }catch(error){note(error.message);}
 };
@@ -361,9 +393,11 @@ window.__openPersonalExamples=async function(key){
    return;
   }
   var saved=(await storageRequest(examplePath(record))).examples;
-  if(selectedExample===record&&mode()==='examples'){
-   if(matchingExamples(saved,record))showExamples(saved,record);
+  var stillSelected=()=>selectedExample===record&&mode()==='examples';
+  if(!saved?.length&&record.autoExtras&&stillSelected()&&await waitForBundle(record,'examples',stillSelected)){
+   saved=(await storageRequest(examplePath(record))).examples;
   }
+  if(stillSelected()&&matchingExamples(saved,record))showExamples(saved,record);
  }catch(error){note(error.message);}
 };
 document.addEventListener('DOMContentLoaded',function(){
@@ -554,7 +588,7 @@ var verbNotFoundCopy={
  en:'We couldn’t find the verb. Check the spelling or try entering it in Hebrew without vowel marks. For example, לכתוב or “to write”.'
 };
 async function generate(section,q,target,exampleRecord){
- var res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:section,topic:section==='verbs'?cleanVerbInput(q):q,level:'beginner',test_namespace:section==='verbs'?'analogtest20261125':section==='examples'?'trial-examples-v2':'test20261124',...(target?{binyan:target.binyan,root:target.root}: {}),...(exampleRecord?{binyan:exampleRecord.data.binyan,root:exampleRecord.data.root,example_imperative:exampleTenses(exampleRecord).includes('imperative')}: {})})});
+ var res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:section,topic:section==='verbs'?cleanVerbInput(q):q,level:'beginner',test_namespace:section==='verbs'?'analogtest20261125':section==='examples'?'trial-examples-v2':'test20261124',...(target?{binyan:target.binyan,root:target.root}: {}),...(exampleRecord?{binyan:exampleRecord.data.binyan,root:exampleRecord.data.root,example_imperative:exampleTenses(exampleRecord).includes('imperative'),example_forms:tableExampleForms(exampleRecord)}: {})})});
  if(!res.ok){
   var error=Error('Сервер ответил HTTP '+res.status);
   if(section==='verbs'&&res.status===404){
@@ -603,6 +637,7 @@ async function savePersonalRecord(rec,serial){
   }
  }
  rec={...rec,createdAt:Number(previous?.createdAt)||Number(rec.createdAt)||Date.now()};
+ if(!previous||previous.autoExtras)rec.autoExtras=true;
  if(!completeSavedTable(rec))throw Error('Таблица не содержит всех переводов');
  var panel=el('verbsPanel'),confirmed=false;
  panel.classList.add('table-saving');
@@ -610,6 +645,7 @@ async function savePersonalRecord(rec,serial){
   if(!await showPersonalTable(rec,serial))return null;
   await storageRequest('/verbs','PUT',{key:rec.base,record:rec});
   confirmed=true;
+  if(!previous)void startVerbBundle(rec);
  }finally{
   if(!confirmed&&window.__currentSavedConjugation===rec){
    panel.classList.remove('table-open','analog-table-open');
@@ -635,24 +671,41 @@ function showExamples(rows,record){
  en:{present:'Present',past:'Past',future:'Future',imperative:'Imperative'}
  };var label=labels[lang()][r.tense];tr.textContent=(label?label+' · ':'')+(r[lang()]||r.ru);var he=document.createElement('div');he.className='example-hebrew';he.dir='rtl';he.lang='he';he.textContent=r.he;card.append(tr,he);root.append(card)});
 }
-function exampleTenses(record){
- var tenses=['present','past','future'];
- if(!['pual','hufal'].includes(record.data.binyan)&&
-    (record.data.imperative||[]).some(row=>/^[א-ת]+$/u.test(norm(row.he))))tenses.push('imperative');
- return tenses;
+const exampleFormTenses=['present','past','future','imperative'];
+const exampleWordPattern=/[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*/gu;
+function tableExampleForms(record){
+ var result={};
+ for(var tense of exampleFormTenses){
+  if(tense==='imperative'&&['pual','hufal'].includes(record.data.binyan))continue;
+  var forms=(record.data[tense]||[]).flatMap(row=>String(row.he||'').split(/[,;\/\n]/))
+   .map(word=>word.normalize('NFC').trim())
+   .filter(word=>/^[א-ת][א-ת\u0591-\u05c7]*$/u.test(word)&&/\p{Mark}/u.test(word));
+  if(forms.length)result[tense]=[...new Set(forms)].slice(0,11);
+ }
+ return result;
+}
+function exampleTenses(record,forms=tableExampleForms(record)){
+ return exampleFormTenses.filter(tense=>tense!=='imperative'||forms.imperative);
+}
+function exampleFormKey(word){
+ return word.normalize('NFD').replace(/[\u0591-\u05af\u05bd]/g,'').replace(/וֹ/g,'ֹ');
 }
 function fullyPointedExample(sentence){
- var words=sentence.normalize('NFC').match(/[א-ת][א-ת\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*/gu)||[];
+ var words=sentence.normalize('NFC').match(exampleWordPattern)||[];
  return words.length>0&&words.every(word=>/[\u05b0-\u05bb\u05c7]|וּ/u.test(word));
 }
+function usesTableForm(sentence,forms){
+ var keys=new Set(forms.map(exampleFormKey));
+ return (sentence.normalize('NFC').match(exampleWordPattern)||[]).some(function(word){
+  return keys.has(exampleFormKey(word))||keys.has(exampleFormKey(word.normalize('NFD').replace(/^(?:וְ|וּ|שֶׁ)/u,'')));
+ });
+}
 function matchingExamples(rows,record){
- var tenses=exampleTenses(record);
+ var forms=tableExampleForms(record),tenses=exampleTenses(record,forms);
  return Array.isArray(rows)&&rows.length===tenses.length&&rows.every(function(row,index){
   var tense=tenses[index];
-  if(row?.tense!==tense||!['he','ru','uk','en'].every(k=>typeof row[k]==='string'&&row[k].trim()))return false;
-  if(!fullyPointedExample(row.he))return false;
-  var forms=new Set((record.data[tense]||[]).map(form=>norm(form.he)).filter(w=>/^[א-ת]+$/u.test(w)));
-  return (norm(row.he).match(/[א-ת]+/gu)||[]).some(w=>forms.has(w)||(/^[וש]/u.test(w)&&forms.has(w.slice(1))));
+  return row?.tense===tense&&['he','ru','uk','en'].every(k=>filled(row[k]))&&
+   fullyPointedExample(row.he)&&usesTableForm(row.he,forms[tense]||[]);
  });
 }
 var writingExamples={section:'examples',sentences:[
@@ -759,8 +812,29 @@ function isVotingExampleRecord(record){
 function reviewedExamples(record){
  // Use the selected translation to distinguish voting from pointing, even
  // when a legacy record incorrectly links voting to the painting paradigm.
- return isVotingExampleRecord(record)?votingSentences:readAloudExamples(record);
+ if(isVotingExampleRecord(record))return votingSentences;
+ if(record.data.binyan==='paal'&&norm(record.data.root)==='תפר'&&
+    ['לתפור','לתפר'].includes(norm(personalVerbHeading(record,'he').he))){
+  return sewingExamples.filter(row=>exampleTenses(record).includes(row.tense));
+ }
+ if(record.data.binyan==='paal'&&norm(record.data.root)==='אנח'){
+  var rows=groaningExamples.filter(row=>exampleTenses(record).includes(row.tense));
+  if(matchingExamples(rows,record))return rows;
+ }
+ return readAloudExamples(record);
 }
+const sewingExamples=[
+ {tense:'present',he:'הוּא תּוֹפֵר חֻלְצָה לְבָנָה.',ru:'Он шьёт белую рубашку.',uk:'Він шиє білу сорочку.',en:'He is sewing a white shirt.'},
+ {tense:'past',he:'אֲנִי תָּפַרְתִּי כִּיס לַחֻלְצָה.',ru:'Я пришил(а) карман к рубашке.',uk:'Я пришив(-ла) кишеню до сорочки.',en:'I sewed a pocket onto the shirt.'},
+ {tense:'future',he:'מָחָר נִתְפּוֹר אֶת הַוִּילוֹן הַחָדָשׁ.',ru:'Завтра мы сошьём новую занавеску.',uk:'Завтра ми пошиємо нову фіранку.',en:'Tomorrow we will sew the new curtain.'},
+ {tense:'imperative',he:'בְּבַקָּשָׁה, תִּפְרִי אֶת הַכַּפְתּוֹר לַחֻלְצָה שֶׁלִּי.',ru:'Пожалуйста, пришей пуговицу к моей рубашке.',uk:'Будь ласка, приший ґудзик до моєї сорочки.',en:'Please sew the button onto my shirt.'}
+];
+const groaningExamples=[
+ {tense:'present',he:'הוּא אֹנֵחַ מִכְּאֵב.',ru:'Он стонет от боли.',uk:'Він стогне від болю.',en:'He is groaning in pain.'},
+ {tense:'past',he:'אָנַחְתִּי כְּשֶׁקַּמְתִּי מֵהַכִּסֵּא.',ru:'Я застонал(а), когда встал(а) со стула.',uk:'Я застогнав(-ла), коли встав(-ла) зі стільця.',en:'I groaned when I got up from the chair.'},
+ {tense:'future',he:'אֶאֱנַח אִם הַכְּאֵב יַחֲזֹר.',ru:'Я застону, если боль вернётся.',uk:'Я застогну, якщо біль повернеться.',en:'I will groan if the pain comes back.'},
+ {tense:'imperative',he:'אֶנְחוּ בְּקוֹל כְּשֶׁאַתֶּם עַל הַבָּמָה.',ru:'Стоните громко, когда вы на сцене.',uk:'Стогніть голосно, коли ви на сцені.',en:'Groan loudly when you are on stage.'}
+];
 function readAloudExamples(record){
  if(record.data.binyan!=='hufal'||norm(record.data.root)!=='קרא')return null;
  return [
@@ -771,7 +845,11 @@ function readAloudExamples(record){
 }
 async function saveExamples(d,record){
  if(!d.sentences.every(row=>fullyPointedExample(row.he)))throw Error('Примеры пришли без огласовок');
- if(!matchingExamples(d.sentences,record))throw Error('Сервер вернул примеры с другим глаголом');
+ if(!matchingExamples(d.sentences,record))throw Error({
+  ru:'Примеры не совпали с формами выбранной таблицы',
+  uk:'Приклади не збіглися з формами вибраної таблиці',
+  en:'The examples did not match the forms in the selected table'
+ }[lang()]);
  var rows=d.sentences.map(function(r){return {tense:r.tense,he:r.he,ru:r.ru,uk:r.uk,en:r.en}});
  if(selectedExample===record&&mode()==='examples')showExamples(rows,record);
  await storageRequest(examplePath(record),'PUT',{examples:rows});
@@ -827,7 +905,12 @@ async function action(kind,target){
    await personalStorage();
    var reviewed=reviewedExamples(exampleRecord);
    var savedExamples=reviewed?null:(await storageRequest(examplePath(exampleRecord))).examples;
-   if(selectedExample!==exampleRecord||mode()!=='examples')return false;
+   var stillExample=()=>selectedExample===exampleRecord&&mode()==='examples';
+   if(!reviewed&&!savedExamples?.length&&exampleRecord.autoExtras&&stillExample()&&
+      await waitForBundle(exampleRecord,'examples',stillExample)){
+    savedExamples=(await storageRequest(examplePath(exampleRecord))).examples;
+   }
+   if(!stillExample())return false;
    if(el('verbsPanel').classList.contains('database-list-open'))window.__togglePersonalSavedList();
    if(reviewed){
     showExamples(reviewed,exampleRecord);
@@ -841,7 +924,13 @@ async function action(kind,target){
   if(section==='roots'){
    await personalStorage();
    if(showKnownPrintRoot(rootRecord))return true;
-   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim||knownSewingRoot(rootRecord)||knownUpgradeRoot(rootRecord);
+   var savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim;
+   var stillRoot=()=>selectedRootRecord===rootRecord&&mode()==='roots';
+   if(!savedRoot&&rootRecord.autoExtras&&stillRoot()&&await waitForBundle(rootRecord,'binyanim',stillRoot)){
+    savedRoot=(await storageRequest(binyanPath(rootRecord))).binyanim;
+   }
+   if(!stillRoot())return false;
+   savedRoot=savedRoot||knownSewingRoot(rootRecord)||knownUpgradeRoot(rootRecord);
    if(savedRoot){
     await showSavedRoot(rootRecord,savedRoot);
     if(selectedRootRecord===rootRecord&&mode()==='roots')note('');

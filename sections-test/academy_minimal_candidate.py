@@ -101,7 +101,7 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace:
-        value += ':academy-analog-by-tense-v5:hebrew-first-v4.1'
+        value += ':academy-analog-by-tense-v5:hebrew-first-v4.1.1'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
@@ -704,9 +704,9 @@ async def _review_linguistics(req, data, client, phase=None):
         'Do not rewrite the draft.'
     )
     if phase == 'hebrew':
-        instruction += ' OVERRIDING SCOPE: review ONLY Hebrew identity, root, binyan, forms and niqqud. Translations are intentionally absent; never reject missing translations. Accept any natural attested equivalent of the query regardless of cross-language morphology.'
+        instruction += ' OVERRIDING SCOPE: review ONLY Hebrew identity, root, binyan, forms and niqqud. Translations are intentionally absent; never reject missing translations. Accept any natural attested equivalent of the query regardless of cross-language morphology. For explicitly pointed Hebrew input require the exact lexical identity and binyan; independently verify all radicals and passive vowel patterns, not just the supplied metadata. Reject a copied or unrelated root even if translations seem plausible.'
     elif phase == 'translations':
-        instruction += ' OVERRIDING SCOPE: Hebrew has already been approved and is immutable. Review ONLY translation meaning and grammatical slots. Do not reconsider Hebrew identity or prefer a different synonym. Report material errors only as translations.'
+        instruction += ' OVERRIDING SCOPE: Hebrew has already been approved and is immutable. Review ONLY translation meaning and grammatical slots. Do not reconsider Hebrew identity or prefer a different synonym. Report material errors only as translations. For Pual and Hufal explicitly check that every subject is the patient, not the recipient, and that the exact lexical meaning of the Hebrew passive is preserved. Reject translating dictated as written or was told as someone told him when the subject is the thing narrated. Check all languages independently.'
     payload = {
         'original_query': req.topic, 'required_root': req.root, 'required_binyan': req.binyan,
         'table_forms': req.example_forms if not verbs else None, 'draft': data,
@@ -887,7 +887,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         instruction = (
             'Conjugate only the requested lexical identity. Check that the supplied Hebrew query, '
             'when it is an inflected form, belongs to the conjugation and preserve its supplied vowel points. '
-            'For each tense independently select a morphologically compatible academy reference. '
+            'For each tense independently select a morphologically compatible academy reference. Never substitute the reference root. Preserve the exact requested binyan, including passive versus causative and Nifal versus Hufal. For passive forms verify the characteristic vowels in each tense and the lexical radicals. '
             'Check weak radicals, gutturals, assimilation, repeated radicals and lexical vowel class. '
             'In analog_ids give the supplied reference id for that tense, or an empty string if no '
             'reference is compatible. Use its pattern, never its lexical root or its table verbatim. '
@@ -934,7 +934,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         for word in rows:
             if not isinstance(word,str) or word!='—' and (not _bare_he(word) or not all('א' <= c <= 'ת' for c in _bare_he(word)) or word==_bare_he(word)):
                 raise ValueError('Invalid pointed form')
-    if not exact:
+    if query_has_hebrew:
         query = _pointed(req.topic)
         if all('א' <= c <= 'ת' for c in _bare_he(query)) and query != _bare_he(query):
             forms = [inf['he'], *(word for tense in order for word in hebrew[tense])]
@@ -980,9 +980,10 @@ async def _translate_frozen_verb(req, data, client, feedback=''):
                 value=item[lang].strip()
                 if not value: raise ValueError('Empty translation')
                 row[lang]='—' if row['he']=='—' else value
-    context={'root':data['root'],'binyan':data['binyan'],'rows':source,'feedback':feedback}
-    await translate(('ru','en'),context,'Translate directly from the fixed Hebrew into Russian and English. Check both against Hebrew. Use natural equivalents, including reflexive Russian when appropriate; Hebrew Paal can mean обучаться. Never change Hebrew.')
-    await translate(('uk',),{**context,'rows':[{'id':i,'ru':r['ru'],'he':r['he'],'grammar':r.get('grammar',{})} for i,r in enumerate(rows)]},'Translate the Russian cells into Ukrainian. Check meaning against the Hebrew original. Never change Hebrew or Russian.')
+    context={'root':data['root'],'binyan':data['binyan'],'hebrew_dictionary_heading':data['topic']['he'],'rows':source,'feedback':feedback}
+    voice_rule = (' For Pual and Hufal the grammatical subject undergoes the action, not its recipient. Preserve the exact lexical meaning of the passive counterpart of Piel or Hifil, respectively. Translate past and future with appropriate passive auxiliaries and gender/number agreement. Do not translate as an indirect object such as ему рассказали. Distinguish הֻכְתַּב (was dictated) from נִכְתַּב (was written). For Nifal preserve its actual lexical meaning, which may be passive, middle or reflexive. ')
+    await translate(('ru','en'),context,'Translate directly from the fixed Hebrew into Russian and English. Check both against Hebrew. Use natural equivalents, including reflexive Russian when appropriate; Hebrew Paal can mean обучаться. Never change Hebrew.'+voice_rule)
+    await translate(('uk',),{**context,'rows':[{'id':i,'ru':r['ru'],'he':r['he'],'grammar':r.get('grammar',{})} for i,r in enumerate(rows)]},'Translate the Russian cells into Ukrainian. Check meaning against the Hebrew original. Never change Hebrew or Russian.'+voice_rule)
     return validate_result(result,'verbs')
 
 

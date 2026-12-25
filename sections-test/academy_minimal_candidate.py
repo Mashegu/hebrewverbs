@@ -101,11 +101,11 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace:
-        value += ':academy-analog-by-tense-v5:linguistic-review-v1'
+        value += ':academy-analog-by-tense-v5:linguistic-review-v2'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
-        value += ':pointed-v1:linguistic-review-v1' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
+        value += ':pointed-v1:linguistic-review-v2' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
         if req.example_forms is not None:
             value += ':table-forms-v3' + json.dumps(
                 {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
@@ -645,10 +645,10 @@ class _LinguisticRejection(ValueError):
 
 
 async def _review_linguistics(req, data, client):
-    """Independent second pass. Reject doubtful output; never silently change a table."""
+    """Independent second pass: reject material errors, allow harmless language variants."""
     verbs = data['section'] == 'verbs'
     properties = {
-        'approved': {'type': 'boolean'},
+        'decision': {'type': 'string', 'enum': ['accept', 'minor', 'reject']},
         'area': {'type': 'string', 'enum': ['none', 'identity', 'forms', 'translations', 'examples']},
         'feedback': {'type': 'string'},
     }
@@ -672,7 +672,7 @@ async def _review_linguistics(req, data, client):
             'Do not reject legitimate academy spelling or standard grammatical variants merely for stylistic preference. '
             'For example, distinguish active/causative, reflexive and passive verbs of the same root. '
             'If the query cannot denote the actual verb, use area identity. If Hebrew forms or niqqud are wrong, '
-            'use forms. If the Hebrew identity is correct but any of the translations (including heading) are wrong, '
+            'use forms. If the Hebrew identity is correct but any translation materially misrepresents the Hebrew, including the heading, '
             'use translations. Give concise actionable feedback identifying incorrect slots and meanings. '
         )
     else:
@@ -686,12 +686,21 @@ async def _review_linguistics(req, data, client):
             'Check the full sentence for natural grammar, appropriate niqqud on every Hebrew word and meaning. '
             'Check Russian, Ukrainian and English independently: all three must translate the very same Hebrew '
             'sentence, preserving who does what, tense, voice, and negation. Accept natural equivalent translations, '
-            'not just literal word order. Reject incorrect forms, mismatched meanings and incorrect vowel points. '
+            'not just literal word order. Reject incorrect target verb forms, mismatched meanings and incorrect vowel points. '
             'Use area examples for any problem and provide concise actionable feedback naming the tense and correction. '
         )
     instruction += (
-        'Approve only if all relevant checks pass. Return approved=true, area=none, feedback="" when correct; '
-        'otherwise approved=false, the relevant area and a specific explanation. Do not rewrite the draft.'
+        'Use three decisions. accept: correct or equally valid standard variant. minor: only harmless '
+        'translation style, a natural synonym, punctuation, or slightly awkward wording that preserves the '
+        'meaning and is grammatically understandable; use area translations or examples and briefly explain. '
+        'Do not reject merely because you would phrase it differently, because a translation is not word-for-word, '
+        'or because an ambiguous query has another valid common meaning. Reject only a concrete material error: '
+        'wrong lexical identity, root, binyan, voice, reflexivity, person, tense, number, required gender, '
+        'actual wrong or missing Hebrew vowel points, missing required content, materially wrong meaning, '
+        'or an example using a different verb or translating a different sentence. Treat these as reject, '
+        'even if there is only one such error. Do not mark them minor. For reject name the affected area '
+        'and provide actionable feedback. If correct use accept, area none; feedback may be empty. '
+        'Do not rewrite the draft.'
     )
     payload = {
         'original_query': req.topic, 'required_root': req.root, 'required_binyan': req.binyan,
@@ -710,15 +719,21 @@ async def _review_linguistics(req, data, client):
     if getattr(choice.message, 'refusal', None) or choice.finish_reason != 'stop' or not choice.message.content:
         raise ValueError('Incomplete linguistic review')
     review = json.loads(choice.message.content)
-    if (not isinstance(review, dict) or type(review.get('approved')) is not bool
+    if (not isinstance(review, dict)
+            or review.get('decision') not in properties['decision']['enum']
             or review.get('area') not in properties['area']['enum']
             or not isinstance(review.get('feedback'), str)):
         raise ValueError('Invalid linguistic review')
-    if review['approved'] and review['area'] == 'none' and not review['feedback'].strip():
+    decision, area, feedback = review['decision'], review['area'], review['feedback'].strip()
+    if decision == 'accept' and area == 'none':
         return
-    if review['approved'] or review['area'] == 'none' or not review['feedback'].strip():
-        raise ValueError('Inconsistent linguistic review')
-    raise _LinguisticRejection(review['area'], review['feedback'])
+    if decision == 'minor' and area in ('translations', 'examples') and feedback:
+        logger.info('Accepted minor linguistic variation: section=%s area=%s', req.section, area)
+        return
+    if decision in ('minor', 'reject') and area != 'none' and feedback:
+        # A root, binyan or conjugation problem is never a minor style variation.
+        raise _LinguisticRejection(area, feedback)
+    raise ValueError('Inconsistent linguistic review')
 
 
 async def _generate_test_verbs(req, cache_key, client):
@@ -739,6 +754,25 @@ async def _generate_test_verbs(req, cache_key, client):
         conn.execute('INSERT OR REPLACE INTO cache(cache_key,result) VALUES (?,?)',
                      (cache_key,json.dumps(data,ensure_ascii=False)))
     return data
+
+
+
+def _validate_test_identity(target, requested_root, requested_binyan):
+    if target['binyan'] == 'unknown':
+        raise HTTPException(404, detail='verb_not_found')
+    inf = target['infinitive']
+    _text_fields(inf,'infinitive')
+    root = _normalize_lexical_root(target['root'])
+    binyan = target['binyan']
+    if binyan not in ('paal','nifal','piel','pual','hifil','hufal','hitpael'):
+        raise ValueError('Invalid lexical binyan')
+    if requested_root and requested_root != root or requested_binyan and requested_binyan != binyan:
+        raise ValueError('Requested root or binyan mismatch')
+    if binyan not in ('pual','hufal') and (not inf['he'].startswith('ל')
+            or not all('א' <= c <= 'ת' for c in _bare_he(inf['he']))
+            or not re.search(r'[\u05b0-\u05bb\u05c7]', inf['he'])):
+        raise ValueError('Expected pointed infinitive')
+    return inf, root, binyan
 
 
 async def _build_test_verbs(req, client, feedback='', rejected_area=''):
@@ -795,21 +829,27 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':dict(zip(TRANSLATIONS, (r['infinitive'], *meanings)))}
     else:
         target = await ask(
-            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, and dressing oneself from dressing someone else. Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
+            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, dressing oneself from dressing someone else, and getting used to something from getting someone else used to it. In Russian and Ukrainian preserve reflexive endings (-ся/-сь) when they change the lexical meaning; do not substitute a causative verb for an intransitive or reflexive one. Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Check the infinitive starts with ל and contains actual Unicode vowel marks before returning it for any non-passive binyan. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan,
              'quality_feedback':feedback},identity_schema,'verb_identity')
-    if target['binyan'] == 'unknown':
-        raise HTTPException(404, detail='verb_not_found')
-    inf = target['infinitive']
-    _text_fields(inf,'infinitive')
-    root = _normalize_lexical_root(target['root'])
-    binyan = target['binyan']
-    if binyan not in ('paal','nifal','piel','pual','hifil','hufal','hitpael'):
-        raise ValueError('Invalid lexical binyan')
-    if requested_root and requested_root != root or requested_binyan and requested_binyan != binyan:
-        raise ValueError('Requested root or binyan mismatch')
-    if binyan not in ('pual','hufal') and (not inf['he'].startswith('ל') or _bare_he(inf['he']) == inf['he']):
-        raise ValueError('Expected pointed infinitive')
+    try:
+        inf, root, binyan = _validate_test_identity(target, requested_root, requested_binyan)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        if exact_input:
+            raise
+        target = await ask(
+            'Repair the lexical identity for the ORIGINAL user query. Resolve its meaning independently '
+            'before examining the rejected candidate. Infer the dictionary verb from any inflected input. '
+            'Preserve reflexive, intransitive, causative and passive meaning distinctions, including Russian '
+            'and Ukrainian reflexive endings. Use an attested verb and the correct binyan and root. '
+            'For active verbs return a fully vocalized Hebrew infinitive beginning with ל, with actual '
+            'Hebrew vowel marks; not an unpointed spelling or a conjugated form. For pual/hufal use — '
+            'for the unavailable infinitive. Supply natural ru, uk, en meanings. Respect required root '
+            'and binyan. Return unknown only if no verb can be identified. Do not conjugate.',
+            {'topic':req.topic,'root':requested_root,'binyan':requested_binyan,
+             'rejected_candidate':target,'validation_feedback':str(error)[:900],
+             'quality_feedback':feedback}, identity_schema, 'verb_identity_repair')
+        inf, root, binyan = _validate_test_identity(target, requested_root, requested_binyan)
     order = {'present':4,'past':9,'future':9,'imperative':4}
     identity = {'root':root,'binyan':binyan,'infinitive':inf}
     if feedback:

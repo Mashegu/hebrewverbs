@@ -101,11 +101,11 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace:
-        value += ':academy-analog-by-tense-v5:linguistic-review-v2'
+        value += ':academy-analog-by-tense-v5:linguistic-review-v3'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
-        value += ':pointed-v1:linguistic-review-v2' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
+        value += ':pointed-v1:linguistic-review-v3' + json.dumps([req.root, req.binyan, req.example_imperative], ensure_ascii=False)
         if req.example_forms is not None:
             value += ':table-forms-v3' + json.dumps(
                 {tense: sorted(set(forms)) for tense, forms in req.example_forms.items()},
@@ -661,6 +661,7 @@ async def _review_linguistics(req, data, client):
             'from the ORIGINAL query, including inflected forms in any of the four languages, with or without '
             'Hebrew vowel points. A natural common meaning is acceptable for an ambiguous query; never choose '
             'a rarer unrelated verb. Accept legitimate full/defective Hebrew spelling and standard variants. '
+            'Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan. '
             'Check the dictionary form, root, binyan, voice, transitivity, reflexivity and meaning against Hebrew itself. '
             'Do not trust the draft topic translations or an academy alias as evidence of meaning. '
             'Check all 33 rows independently against their grammatical slots and niqqud. '
@@ -671,7 +672,7 @@ async def _review_linguistics(req, data, client):
             'past dictionary heading and unavailable infinitive/imperative marked —. '
             'Do not reject legitimate academy spelling or standard grammatical variants merely for stylistic preference. '
             'For example, distinguish active/causative, reflexive and passive verbs of the same root. '
-            'If the query cannot denote the actual verb, use area identity. If Hebrew forms or niqqud are wrong, '
+            'Only if no natural meaning of the original query corresponds to the actual verb, use area identity. A preference for another valid synonym is not an identity error. If Hebrew forms or niqqud are wrong, '
             'use forms. If the Hebrew identity is correct but any translation materially misrepresents the Hebrew, including the heading, '
             'use translations. Give concise actionable feedback identifying incorrect slots and meanings. '
         )
@@ -694,7 +695,7 @@ async def _review_linguistics(req, data, client):
         'translation style, a natural synonym, punctuation, or slightly awkward wording that preserves the '
         'meaning and is grammatically understandable; use area translations or examples and briefly explain. '
         'Do not reject merely because you would phrase it differently, because a translation is not word-for-word, '
-        'or because an ambiguous query has another valid common meaning. Reject only a concrete material error: '
+        'or because an ambiguous query has another valid meaning. Never infer a semantic mismatch solely from different grammatical voice or reflexive morphology across languages. Reject only a concrete material error: '
         'wrong lexical identity, root, binyan, voice, reflexivity, person, tense, number, required gender, '
         'actual wrong or missing Hebrew vowel points, missing required content, materially wrong meaning, '
         'or an example using a different verb or translating a different sentence. Treat these as reject, '
@@ -746,7 +747,8 @@ async def _generate_test_verbs(req, cache_key, client):
             break
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
             if attempt == 1:
-                raise ValueError('Conjugation failed quality review after two attempts') from error
+                logger.warning('Conjugation quality review exhausted: %s', error)
+                raise HTTPException(status_code=422, detail='verb_quality_unresolved') from error
             feedback = str(error)[:900]
             area = error.area if isinstance(error, _LinguisticRejection) else ''
             logger.warning('Retrying conjugation after quality check: %s', feedback)
@@ -829,7 +831,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':dict(zip(TRANSLATIONS, (r['infinitive'], *meanings)))}
     else:
         target = await ask(
-            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, dressing oneself from dressing someone else, and getting used to something from getting someone else used to it. In Russian and Ukrainian preserve reflexive endings (-ся/-сь) when they change the lexical meaning; do not substitute a causative verb for an intransitive or reflexive one. Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Check the infinitive starts with ל and contains actual Unicode vowel marks before returning it for any non-passive binyan. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
+            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, dressing oneself from dressing someone else, and getting used to something from getting someone else used to it. Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan.  Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Check the infinitive starts with ל and contains actual Unicode vowel marks before returning it for any non-passive binyan. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan,
              'quality_feedback':feedback},identity_schema,'verb_identity')
     try:
@@ -841,7 +843,8 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
             'Repair the lexical identity for the ORIGINAL user query. Resolve its meaning independently '
             'before examining the rejected candidate. Infer the dictionary verb from any inflected input. '
             'Preserve reflexive, intransitive, causative and passive meaning distinctions, including Russian '
-            'and Ukrainian reflexive endings. Use an attested verb and the correct binyan and root. '
+            'and Ukrainian reflexive endings when semantically relevant, not as a requirement for Hebrew reflexive morphology. Use an attested verb and the correct binyan and root. '
+            'Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan. '
             'For active verbs return a fully vocalized Hebrew infinitive beginning with ל, with actual '
             'Hebrew vowel marks; not an unpointed spelling or a conjugated form. For pual/hufal use — '
             'for the unavailable infinitive. Supply natural ru, uk, en meanings. Respect required root '

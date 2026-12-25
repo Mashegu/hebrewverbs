@@ -101,7 +101,7 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace:
-        value += ':academy-analog-by-tense-v5:linguistic-review-v3'
+        value += ':academy-analog-by-tense-v5:hebrew-first-v4.1'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
@@ -644,7 +644,7 @@ class _LinguisticRejection(ValueError):
         super().__init__(feedback[:900])
 
 
-async def _review_linguistics(req, data, client):
+async def _review_linguistics(req, data, client, phase=None):
     """Independent second pass: reject material errors, allow harmless language variants."""
     verbs = data['section'] == 'verbs'
     properties = {
@@ -703,6 +703,10 @@ async def _review_linguistics(req, data, client):
         'and provide actionable feedback. If correct use accept, area none; feedback may be empty. '
         'Do not rewrite the draft.'
     )
+    if phase == 'hebrew':
+        instruction += ' OVERRIDING SCOPE: review ONLY Hebrew identity, root, binyan, forms and niqqud. Translations are intentionally absent; never reject missing translations. Accept any natural attested equivalent of the query regardless of cross-language morphology.'
+    elif phase == 'translations':
+        instruction += ' OVERRIDING SCOPE: Hebrew has already been approved and is immutable. Review ONLY translation meaning and grammatical slots. Do not reconsider Hebrew identity or prefer a different synonym. Report material errors only as translations.'
     payload = {
         'original_query': req.topic, 'required_root': req.root, 'required_binyan': req.binyan,
         'table_forms': req.example_forms if not verbs else None, 'draft': data,
@@ -742,16 +746,24 @@ async def _generate_test_verbs(req, cache_key, client):
     feedback, area = '', ''
     for attempt in range(2):
         try:
-            data = await _build_test_verbs(req, client, feedback, area)
-            await _review_linguistics(req, data, client)
+            frozen = await _build_test_verbs(req, client, feedback, area)
+            await _review_linguistics(req, frozen, client, phase='hebrew')
             break
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
             if attempt == 1:
-                logger.warning('Conjugation quality review exhausted: %s', error)
                 raise HTTPException(status_code=422, detail='verb_quality_unresolved') from error
             feedback = str(error)[:900]
             area = error.area if isinstance(error, _LinguisticRejection) else ''
-            logger.warning('Retrying conjugation after quality check: %s', feedback)
+    feedback=''
+    for attempt in range(2):
+        try:
+            data=await _translate_frozen_verb(req, frozen, client, feedback)
+            await _review_linguistics(req, data, client, phase='translations')
+            break
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+            if attempt == 1:
+                raise HTTPException(status_code=422, detail='verb_translation_unresolved') from error
+            feedback=str(error)[:900]
     with _db() as conn:
         conn.execute('INSERT OR REPLACE INTO cache(cache_key,result) VALUES (?,?)',
                      (cache_key,json.dumps(data,ensure_ascii=False)))
@@ -763,7 +775,8 @@ def _validate_test_identity(target, requested_root, requested_binyan):
     if target['binyan'] == 'unknown':
         raise HTTPException(404, detail='verb_not_found')
     inf = target['infinitive']
-    _text_fields(inf,'infinitive')
+    if not isinstance(inf.get('he'),str) or not inf['he'].strip():
+        raise ValueError('Missing Hebrew infinitive')
     root = _normalize_lexical_root(target['root'])
     binyan = target['binyan']
     if binyan not in ('paal','nifal','piel','pual','hifil','hufal','hitpael'):
@@ -782,7 +795,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
     def obj(properties):
         return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
     string = {'type':'string'}
-    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael','unknown']},'infinitive':obj({k:string for k in TRANSLATIONS})})
+    identity_schema = obj({'root':string,'binyan':{'type':'string','enum':['paal','nifal','piel','pual','hifil','hufal','hitpael','unknown']},'infinitive':obj({'he':string})})
     forms_schema = obj({k:{'type':'array','items':string} for k in _VERB_SLOTS})
     labels_schema = obj({k:{'type':'array','items':obj({lang:string for lang in ('ru','uk','en')})} for k in _VERB_SLOTS})
     async def ask(instruction, payload, schema, name):
@@ -817,21 +830,10 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
     exact_input = (matches[0], tuple(matches[0][k] for k in ('ru','uk','en'))) if len(matches)==1 else None
     if exact_input:
         r, meanings = exact_input
-        if r['status'] == 'RECOVERED' or (feedback and rejected_area == 'translations'):
-            languages = ('ru', 'uk', 'en')
-            translated = await ask(
-                'Translate the meaning of the supplied Hebrew verb into Russian, Ukrainian and English. '
-                'Use the given binyan and forms to distinguish the meaning and voice. '
-                'Return only the three translations. Do not change the Hebrew forms.',
-                {'root': r['root'], 'binyan': r['binyan_api'], 'infinitive': r['infinitive'],
-                 'past_3ms': r['forms']['past'][3], 'present_ms': r['forms']['present'][0],
-                 'quality_feedback': feedback},
-                obj(dict.fromkeys(languages, string)), 'recovered_verb_meaning')
-            meanings = tuple(translated[lang] for lang in languages)
-        target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':dict(zip(TRANSLATIONS, (r['infinitive'], *meanings)))}
+        target = {'root':r['root'], 'binyan':r['binyan_api'], 'infinitive':{'he':r['infinitive']}}
     else:
         target = await ask(
-            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, dressing oneself from dressing someone else, and getting used to something from getting someone else used to it. Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan.  Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Check the infinitive starts with ל and contains actual Unicode vowel marks before returning it for any non-passive binyan. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he,ru,uk,en). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
+            'Resolve the intended Modern Hebrew verb by meaning, in Russian, Ukrainian, English or Hebrew (pointed or unpointed, including inflected forms). Infer the underlying infinitive from common inflections, including person, tense, gender, number, reflexive and perfective/imperfective forms. When the query is a translation, prefer the most common established Modern Hebrew equivalent that actually has the requested meaning, rather than an obscure loanword. Distinguish learning from teaching, fearing from frightening, dressing oneself from dressing someone else, and getting used to something from getting someone else used to it. Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan.  Use the context if a query has several meanings. Accept standard unpointed full spelling and pointed defective spelling. Identify its root, then binyan, then fully pointed infinitive, or — if no infinitive exists. Check the infinitive starts with ל and contains actual Unicode vowel marks before returning it for any non-passive binyan. Return JSON root (2 to 4 consecutive Hebrew letters, no separators, e.g. סגר), binyan (paal,nifal,piel,pual,hifil,hufal,hitpael), infinitive (he only). Preserve the supplied Hebrew vowel points when identifying the verb. Respect supplied root and binyan. If the input does not identify an attested verb after considering spelling and translations, return binyan unknown, root — and — in all infinitive fields. Do not invent a verb or pick an unrelated word. Do not conjugate yet.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan,
              'quality_feedback':feedback},identity_schema,'verb_identity')
     try:
@@ -847,7 +849,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
             'Meaning takes precedence over grammatical correspondence across languages. Russian and Ukrainian reflexive suffixes do not require Hebrew Hitpael or passive voice; English paraphrases likewise need not match Hebrew morphology. Accept any attested Hebrew verb with a natural context in which it translates the original query, even if another synonym is more common. For example, обучаться and навчатися can be translated by לִלְמֹד; do not reject it for being Paal. Reject teaching someone instead of learning, or causing an action instead of undergoing it, when the meaning actually differs. Respect explicitly requested Hebrew forms, root and binyan. '
             'For active verbs return a fully vocalized Hebrew infinitive beginning with ל, with actual '
             'Hebrew vowel marks; not an unpointed spelling or a conjugated form. For pual/hufal use — '
-            'for the unavailable infinitive. Supply natural ru, uk, en meanings. Respect required root '
+            'for the unavailable infinitive. Return Hebrew only, without translations. Respect required root '
             'and binyan. Return unknown only if no verb can be identified. Do not conjugate.',
             {'topic':req.topic,'root':requested_root,'binyan':requested_binyan,
              'rejected_candidate':target,'validation_feedback':str(error)[:900],
@@ -945,27 +947,43 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
     if '—' not in (ms,fs,mp,fp) and (not mp.endswith('ים') or not fp.endswith('ות') or len({w.startswith('מ') for w in (ms,fs,mp,fp)})!=1):
         raise ValueError('Mixed present patterns')
     hebrew['present']=[hebrew['present'][j] for j in (0,1,0,1,0,1,2,2,3,2,3)]
-    labels=await ask('Translate the supplied fixed Hebrew forms according to their grammatical slots and lexical meaning. Return JSON present,past,future,imperative arrays of objects ru,uk,en only. Present order I m,I f,you m,you f,he,she,we,you m plural,you f plural,they m,they f. Past/future order I,you m,you f,he,she,we,you m plural,you f plural,they. Imperative order you m,you f,you m plural,you f plural. For — use — in all languages. Never change Hebrew. Translate from the actual Hebrew and binyan, not the wording of the original query or an erroneous translation in identity. Independently verify Russian, Ukrainian and English for meaning, tense, gender and number; correct errors before returning; omit personal pronouns but retain reflexive markers.',{'identity':identity,'forms':hebrew},labels_schema,'verb_translations')
+    # Freeze Hebrew before translation. Translation errors never rebuild the paradigm.
     forms=[]
-    for tense,slots in _VERB_SLOTS.items():
-        if len(labels[tense])!=len(slots):
-            raise ValueError('Invalid translation count')
+    for tense, slots in _VERB_SLOTS.items():
         for i,(person,gender,number) in enumerate(slots):
-            row={**labels[tense][i],'he':hebrew[tense][i]}
-            if row['he']=='—':
-                row={k:'—' for k in TRANSLATIONS}
-            _text_fields(row,tense)
-            forms.append({**{k:row[k] for k in TRANSLATIONS},'grammar':{'tense':tense,'slot':i,'person':person,'gender':gender,'number':number}})
-    grammatical_infinitive = dict(inf) if inf['he'] != '—' else dict.fromkeys(TRANSLATIONS, '—')
-    topic = dict(inf)
-    if inf['he'] == '—':
-        topic['he'] = hebrew['past'][3]
-        if topic['he'] == '—':
-            raise ValueError('Missing dictionary form')
-    data=validate_result({'section':'verbs','topic':topic,'infinitive':grammatical_infinitive,'forms':forms,'level':req.level,'root':root,'binyan':binyan},'verbs')
+            forms.append({'he':hebrew[tense][i], 'grammar':{'tense':tense,'slot':i,'person':person,'gender':gender,'number':number}})
+    heading = hebrew['past'][3] if passive else inf['he']
+    data={'section':'verbs','topic':{'he':heading},'infinitive':{'he':inf['he']},'forms':forms,'level':req.level,'root':root,'binyan':binyan}
     if not exact:
-        data['academy_analogs'] = selected_analogs
+        data['academy_analogs']=selected_analogs
     return data
+
+
+async def _translate_frozen_verb(req, data, client, feedback=''):
+    import copy
+    result=copy.deepcopy(data)
+    rows=[result['topic'],result['infinitive'],*result['forms']]
+    source=[{'id':i,'he':r['he'],'grammar':r.get('grammar',{}), 'role': 'heading' if i==0 else 'infinitive' if i==1 else 'form'} for i,r in enumerate(rows)]
+    async def translate(langs, payload, instruction):
+        props={'id':{'type':'integer'}, **{lang:{'type':'string'} for lang in langs}}
+        schema={'type':'object','properties':{'rows':{'type':'array','items':{'type':'object','properties':props,'required':list(props),'additionalProperties':False}}},'required':['rows'],'additionalProperties':False}
+        response=await client.chat.completions.create(model=os.getenv('HEBREWVERBS_TEST_VERB_MODEL','gpt-4.1'),temperature=0,max_tokens=6500,response_format={'type':'json_schema','json_schema':{'name':'frozen_verb_translation','strict':True,'schema':schema}},messages=[{'role':'system','content':instruction+' Return each id exactly once. Omit subject pronouns. Preserve grammatical slots and lexical meaning. Use — for unavailable forms.'},{'role':'user','content':json.dumps(payload,ensure_ascii=False)}])
+        choice=response.choices[0]
+        if choice.finish_reason!='stop' or not choice.message.content:
+            raise ValueError('Incomplete translation')
+        items=json.loads(choice.message.content)['rows']
+        if len(items)!=len(rows) or {x['id'] for x in items}!=set(range(len(rows))):
+            raise ValueError('Invalid translation ids')
+        for item in items:
+            row=rows[item['id']]
+            for lang in langs:
+                value=item[lang].strip()
+                if not value: raise ValueError('Empty translation')
+                row[lang]='—' if row['he']=='—' else value
+    context={'root':data['root'],'binyan':data['binyan'],'rows':source,'feedback':feedback}
+    await translate(('ru','en'),context,'Translate directly from the fixed Hebrew into Russian and English. Check both against Hebrew. Use natural equivalents, including reflexive Russian when appropriate; Hebrew Paal can mean обучаться. Never change Hebrew.')
+    await translate(('uk',),{**context,'rows':[{'id':i,'ru':r['ru'],'he':r['he'],'grammar':r.get('grammar',{})} for i,r in enumerate(rows)]},'Translate the Russian cells into Ukrainian. Check meaning against the Hebrew original. Never change Hebrew or Russian.')
+    return validate_result(result,'verbs')
 
 
 async def _generate_verbsdb(req, cache_key, client):

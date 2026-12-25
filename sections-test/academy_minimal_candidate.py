@@ -101,7 +101,7 @@ PROMPT_VERSION = 'hebrew-roots-attested-only-v5'
 def _cache_key(req):
     value = json.dumps([PROMPT_VERSION + ('-verbsdb-v1' if req.section == 'verbs' else ''), req.section, req.topic.strip(), req.level, *(["binyan-v7-root-normalized" if req.section == "verbs" else "binyan-v3-clean", req.binyan, req.root] if req.test_namespace and req.section in ("verbs", "roots") else []), *([req.test_namespace] if req.test_namespace else [])], ensure_ascii=False)
     if req.section == 'verbs' and req.test_namespace:
-        value += ':academy-analog-by-tense-v5:hebrew-first-v4.1.1'
+        value += ':academy-analog-by-tense-v5:hebrew-first-v4.1.2'
     if req.section == 'roots' and req.test_namespace:
         value += ':attested-passive-v1'
     if req.section == 'examples' and req.test_namespace == 'trial-examples-v2':
@@ -329,6 +329,8 @@ async def generate(req: GenerateRequest, request: Request):
     cache_key = _cache_key(req)
     cached = _cached(cache_key)
     if cached is not None:
+        if req.section == 'verbs':
+            logger.info('verb source=cache query=%r root=%s binyan=%s', req.topic, cached.get('root'), cached.get('binyan'))
         return cached
     if not _gate.acquire(blocking=False):
         raise HTTPException(status_code=429, detail='AI server busy; try later')
@@ -610,7 +612,7 @@ def _academic_analog_candidates(candidates, root, passive):
     def radical_type(letter):
         if letter in 'וינא':
             return letter
-        if letter in 'החע':
+        if letter in 'החער':
             return 'guttural'
         return 'regular'
 
@@ -632,10 +634,26 @@ def _academic_analog_candidates(candidates, root, passive):
         other_shape = tuple(map(radical_type, other))
         distance = sum(a != b for a, b in zip(shape, other_shape))
         repeated_mismatch = doubled != (other[-1] == other[-2])
+        if distance or repeated_mismatch:
+            continue
         rank = (distance, repeated_mismatch, record['status'] != 'APPROVED',
                 -sum(a == b for a, b in zip(root, other)), record['id'])
         eligible.append((rank, record))
     return [record for _, record in sorted(eligible, key=lambda item: item[0])[:8]]
+
+
+def _validate_strong_root_forms(root, hebrew):
+    # Weak/guttural and repeated radicals require lexical review, not literal matching.
+    if len(root) != 3 or any(c in 'אהחערוינ' for c in root) or len(set(root)) != 3:
+        return
+    finals = str.maketrans('ךםןףץ', 'כמנפצ')
+    for tense, words in hebrew.items():
+        for slot, word in enumerate(words):
+            if word == '—':
+                continue
+            letters = iter(_bare_he(word).translate(finals))
+            if not all(any(c == radical for c in letters) for radical in root):
+                raise ValueError(f'Root {root} absent from {tense}[{slot}]: {word}')
 
 
 class _LinguisticRejection(ValueError):
@@ -732,7 +750,7 @@ async def _review_linguistics(req, data, client, phase=None):
     decision, area, feedback = review['decision'], review['area'], review['feedback'].strip()
     if decision == 'accept' and area == 'none':
         return
-    if decision == 'minor' and area in ('translations', 'examples') and feedback:
+    if decision == 'minor' and area in ('translations', 'examples') and feedback and phase != 'hebrew':
         logger.info('Accepted minor linguistic variation: section=%s area=%s', req.section, area)
         return
     if decision in ('minor', 'reject') and area != 'none' and feedback:
@@ -751,7 +769,9 @@ async def _generate_test_verbs(req, cache_key, client):
             break
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
             if attempt == 1:
+                logger.warning('Hebrew review exhausted query=%r error=%s', req.topic, error)
                 raise HTTPException(status_code=422, detail='verb_quality_unresolved') from error
+            logger.warning('Hebrew review failed query=%r attempt=%s error=%s', req.topic, attempt + 1, error)
             feedback = str(error)[:900]
             area = error.area if isinstance(error, _LinguisticRejection) else ''
     feedback=''
@@ -872,6 +892,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         inf['he'] = '—'
     selected_analogs = {}
     if exact:
+        logger.info('verb source=academy_exact root=%s binyan=%s id=%s', root, binyan, exact['id'])
         identity['academy_reference'] = exact
         if not passive:
             inf['he'] = exact['infinitive']
@@ -879,6 +900,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
                   for t in order if not (passive and t == 'imperative')}
     else:
         references = _academic_analog_candidates(candidates, root, passive)
+        logger.info('verb source=%s root=%s binyan=%s candidates=%s', 'academy_analog' if references else 'ai_no_analog', root, binyan, [(r['id'], r['root']) for r in references])
         references_by_id = {r['id']: r for r in references}
         identity['query'] = req.topic
         identity['academy_references'] = [
@@ -913,6 +935,7 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         selected_analogs = {tense: ref for tense,ref in audited['analog_ids'].items() if ref}
         if any(ref not in references_by_id for ref in selected_analogs.values()):
             raise ValueError('Unknown academy analog')
+        logger.info('verb selected analogs root=%s binyan=%s analogs=%s', root, binyan, selected_analogs)
         for tense, words in hebrew.items():
             for reference in references:
                 source_forms = reference['forms'].get(tense, [])
@@ -934,6 +957,8 @@ async def _build_test_verbs(req, client, feedback='', rejected_area=''):
         for word in rows:
             if not isinstance(word,str) or word!='—' and (not _bare_he(word) or not all('א' <= c <= 'ת' for c in _bare_he(word)) or word==_bare_he(word)):
                 raise ValueError('Invalid pointed form')
+    if not exact:
+        _validate_strong_root_forms(root, hebrew)
     if query_has_hebrew:
         query = _pointed(req.topic)
         if all('א' <= c <= 'ת' for c in _bare_he(query)) and query != _bare_he(query):

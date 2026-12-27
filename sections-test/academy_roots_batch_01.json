@@ -1,0 +1,495 @@
+[
+  {
+    "root": "הלך",
+    "topic": {
+      "ru": "идти, ходить",
+      "uk": "іти, ходити",
+      "en": "to go, to walk"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לָלֶכֶת",
+        "ru": "идти, ходить",
+        "uk": "іти, ходити",
+        "en": "to go, to walk"
+      },
+      {
+        "id": "piel",
+        "he": "לְהַלֵּךְ",
+        "ru": "прогуливаться",
+        "uk": "прогулюватися",
+        "en": "to stroll"
+      },
+      {
+        "id": "hifil",
+        "he": "לְהוֹלִיךְ",
+        "ru": "вести, проводить",
+        "uk": "вести, проводити",
+        "en": "to lead, to conduct"
+      },
+      {
+        "id": "hufal",
+        "he": "הוּלַךְ",
+        "ru": "был отведён, проведён",
+        "uk": "був відведений, проведений",
+        "en": "was led, conducted"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְהַלֵּךְ",
+        "ru": "расхаживать, прогуливаться",
+        "uk": "походжати, прогулюватися",
+        "en": "to walk about"
+      }
+    ],
+    "excluded": {
+      "nifal": "Historical or rare literary form; not selected for everyday modern Hebrew.",
+      "pual": "Established modern verb not confirmed."
+    },
+    "review_note": "Pealim for paal, piel and hitpael; Hebrew Wiktionary root הלך groups hifil and hufal with irregular הלך (Pealim classifies those under ולך). Administrator approval required before import."
+  },
+  {
+    "root": "שמר",
+    "topic": {
+      "ru": "хранить, охранять",
+      "uk": "зберігати, охороняти",
+      "en": "to keep, to guard"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִשְׁמֹר",
+        "ru": "хранить, охранять",
+        "uk": "зберігати, охороняти",
+        "en": "to keep, to guard"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִשָּׁמֵר",
+        "ru": "сохраняться, остерегаться",
+        "uk": "зберігатися, остерігатися",
+        "en": "to be kept, to beware"
+      },
+      {
+        "id": "piel",
+        "he": "לְשַׁמֵּר",
+        "ru": "сохранять, консервировать",
+        "uk": "зберігати, консервувати",
+        "en": "to preserve, to conserve"
+      },
+      {
+        "id": "pual",
+        "he": "שֻׁמַּר",
+        "ru": "был сохранён, законсервирован",
+        "uk": "був збережений, законсервований",
+        "en": "was preserved, conserved"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִשְׁתַּמֵּר",
+        "ru": "сохраняться",
+        "uk": "зберігатися",
+        "en": "to remain preserved"
+      }
+    ],
+    "excluded": {
+      "hifil": "Established ordinary modern usage not confirmed in consulted sources.",
+      "hufal": "Established ordinary modern usage not confirmed in consulted sources."
+    },
+    "review_note": "Pealim לִשְׁמוֹר, לְהִישָּׁמֵר, לְשַׁמֵּר, and לְהִשְׁתַּמֵּר. Administrator approval required before import."
+  },
+  {
+    "root": "פתח",
+    "topic": {
+      "ru": "открывать",
+      "uk": "відкривати",
+      "en": "to open"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִפְתֹּחַ",
+        "ru": "открывать",
+        "uk": "відкривати",
+        "en": "to open"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִפָּתֵחַ",
+        "ru": "открываться",
+        "uk": "відкриватися",
+        "en": "to open, to be opened"
+      },
+      {
+        "id": "piel",
+        "he": "לְפַתֵּחַ",
+        "ru": "развивать",
+        "uk": "розвивати",
+        "en": "to develop"
+      },
+      {
+        "id": "pual",
+        "he": "פֻּתַּח",
+        "ru": "был разработан",
+        "uk": "був розроблений",
+        "en": "was developed"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְפַּתֵּחַ",
+        "ru": "развиваться",
+        "uk": "розвиватися",
+        "en": "to develop, to evolve"
+      }
+    ],
+    "excluded": {
+      "hifil": "Established ordinary modern usage not confirmed in consulted sources.",
+      "hufal": "Established ordinary modern usage not confirmed in consulted sources."
+    },
+    "review_note": "Pealim לִפְתּוֹחַ, לְהִיפָּתֵחַ, לְפַתֵּחַ, לְהִתְפַּתֵּחַ. Administrator approval required before import."
+  },
+  {
+    "root": "סגר",
+    "topic": {
+      "ru": "закрывать",
+      "uk": "закривати",
+      "en": "to close"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִסְגֹּר",
+        "ru": "закрывать",
+        "uk": "закривати",
+        "en": "to close"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִסָּגֵר",
+        "ru": "закрываться",
+        "uk": "закриватися",
+        "en": "to close, to be closed"
+      },
+      {
+        "id": "hifil",
+        "he": "לְהַסְגִּיר",
+        "ru": "выдавать, передавать властям",
+        "uk": "видавати, передавати владі",
+        "en": "to hand over, to extradite"
+      },
+      {
+        "id": "hufal",
+        "he": "הֻסְגַּר",
+        "ru": "был выдан властям",
+        "uk": "був виданий владі",
+        "en": "was handed over, extradited"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִסְתַּגֵּר",
+        "ru": "замыкаться, уединяться",
+        "uk": "замикатися, усамітнюватися",
+        "en": "to shut oneself away"
+      }
+    ],
+    "excluded": {
+      "piel": "Historical active sense is attested; contemporary ordinary verbal usage not sufficiently confirmed.",
+      "pual": "The adjective מְסֻגָּר is attested, but productive modern passive verbal usage not sufficiently confirmed."
+    },
+    "review_note": "Pealim and Hebrew Wiktionary root סגר; historical/uncertain verbal uses excluded. Administrator approval required before import."
+  },
+  {
+    "root": "קשר",
+    "topic": {
+      "ru": "связывать",
+      "uk": "зв’язувати",
+      "en": "to tie, to connect"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִקְשֹׁר",
+        "ru": "связывать, завязывать",
+        "uk": "зв’язувати, зав’язувати",
+        "en": "to tie, to bind"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִקָּשֵׁר",
+        "ru": "быть привязанным, привязываться",
+        "uk": "бути прив’язаним, прив’язуватися",
+        "en": "to be tied, to become attached"
+      },
+      {
+        "id": "piel",
+        "he": "לְקַשֵּׁר",
+        "ru": "соединять, устанавливать связь",
+        "uk": "з’єднувати, встановлювати зв’язок",
+        "en": "to link, to connect"
+      },
+      {
+        "id": "pual",
+        "he": "קֻשַּׁר",
+        "ru": "был соединён",
+        "uk": "був з’єднаний",
+        "en": "was linked, connected"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְקַשֵּׁר",
+        "ru": "связываться, звонить",
+        "uk": "зв’язуватися, телефонувати",
+        "en": "to get in touch, to call"
+      }
+    ],
+    "excluded": {
+      "hifil": "Established ordinary modern usage not confirmed in consulted sources.",
+      "hufal": "Established ordinary modern usage not confirmed in consulted sources."
+    },
+    "review_note": "Pealim לִקְשׁוֹר, לְהִיקָּשֵׁר, לְקַשֵּׁר and passive, לְהִתְקַשֵּׁר. Administrator approval required before import."
+  },
+  {
+    "root": "רגל",
+    "topic": {
+      "ru": "привыкать",
+      "uk": "звикати",
+      "en": "to get used to"
+    },
+    "bins": [
+      {
+        "id": "piel",
+        "he": "לְרַגֵּל",
+        "ru": "шпионить",
+        "uk": "шпигувати",
+        "en": "to spy"
+      },
+      {
+        "id": "pual",
+        "he": "רֻגַּל",
+        "ru": "за ним шпионили",
+        "uk": "за ним шпигували",
+        "en": "was spied on"
+      },
+      {
+        "id": "hifil",
+        "he": "לְהַרְגִּיל",
+        "ru": "приучать",
+        "uk": "привчати",
+        "en": "to accustom"
+      },
+      {
+        "id": "hufal",
+        "he": "הֻרְגַּל",
+        "ru": "был приучен",
+        "uk": "був привчений",
+        "en": "was accustomed"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְרַגֵּל",
+        "ru": "привыкать",
+        "uk": "звикати",
+        "en": "to get used to"
+      }
+    ],
+    "excluded": {
+      "paal": "Established ordinary modern usage not confirmed in consulted sources.",
+      "nifal": "Established ordinary modern usage not confirmed in consulted sources."
+    },
+    "review_note": "Pealim לְרַגֵּל with passive, לְהַרְגִּיל with passive, לְהִתְרַגֵּל. Administrator approval required before import."
+  },
+  {
+    "root": "רחץ",
+    "topic": {
+      "ru": "мыться, купаться",
+      "uk": "митися, купатися",
+      "en": "to wash oneself, to bathe"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִרְחֹץ",
+        "ru": "мыть, купать",
+        "uk": "мити, купати",
+        "en": "to wash, to bathe"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהֵרָחֵץ",
+        "ru": "быть вымытым",
+        "uk": "бути вимитим",
+        "en": "to be washed"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְרַחֵץ",
+        "ru": "мыться, купаться",
+        "uk": "митися, купатися",
+        "en": "to wash oneself, to bathe"
+      }
+    ],
+    "excluded": {
+      "piel": "Ordinary modern usage not confirmed.",
+      "pual": "Historical or adjectival evidence only in consulted sources.",
+      "hifil": "Dictionary attestation mainly historical (Mishnaic usage); excluded from modern learner list.",
+      "hufal": "Established modern usage not confirmed."
+    },
+    "review_note": "Pealim and Hebaba attest the three selected verbs; Avneon records historical additional forms. Administrator approval required before import."
+  },
+  {
+    "root": "שבר",
+    "topic": {
+      "ru": "ломать",
+      "uk": "ламати",
+      "en": "to break"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לִשְׁבֹּר",
+        "ru": "ломать, разбивать",
+        "uk": "ламати, розбивати",
+        "en": "to break"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִשָּׁבֵר",
+        "ru": "ломаться, разбиваться",
+        "uk": "ламатися, розбиватися",
+        "en": "to break, to be broken"
+      },
+      {
+        "id": "piel",
+        "he": "לְשַׁבֵּר",
+        "ru": "разбивать вдребезги",
+        "uk": "розбивати вщент",
+        "en": "to shatter"
+      },
+      {
+        "id": "pual",
+        "he": "שֻׁבַּר",
+        "ru": "был разбит вдребезги",
+        "uk": "був розбитий вщент",
+        "en": "was shattered"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִשְׁתַּבֵּר",
+        "ru": "преломляться (о свете)",
+        "uk": "заломлюватися (про світло)",
+        "en": "to be refracted (light)"
+      }
+    ],
+    "excluded": {
+      "hifil": "Dictionary sense of grain selling/supply is archaic or specialized, not selected for ordinary modern Hebrew.",
+      "hufal": "Established ordinary modern use not confirmed."
+    },
+    "review_note": "Pealim for active and passive forms; Avneon for hitpael optical meaning; archaic grain sense excluded. Administrator approval required before import."
+  },
+  {
+    "root": "רוץ",
+    "topic": {
+      "ru": "бежать",
+      "uk": "бігти",
+      "en": "to run"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לָרוּץ",
+        "ru": "бежать",
+        "uk": "бігти",
+        "en": "to run"
+      },
+      {
+        "id": "hifil",
+        "he": "לְהָרִיץ",
+        "ru": "заставлять бежать, запускать программу",
+        "uk": "змушувати бігти, запускати програму",
+        "en": "to make run, to run a program"
+      },
+      {
+        "id": "hufal",
+        "he": "הוּרַץ",
+        "ru": "был запущен (о процессе)",
+        "uk": "був запущений (про процес)",
+        "en": "was run (a process)"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְרוֹצֵץ",
+        "ru": "бегать туда-сюда",
+        "uk": "бігати туди-сюди",
+        "en": "to run around"
+      }
+    ],
+    "excluded": {
+      "nifal": "Established ordinary modern usage not confirmed in consulted sources.",
+      "piel": "Established ordinary modern usage not confirmed in consulted sources.",
+      "pual": "Established ordinary modern usage not confirmed in consulted sources."
+    },
+    "review_note": "Pealim לָרוּץ, לְהָרִיץ and passive, לְהִתְרוֹצֵץ (root רוץ). Administrator approval required before import."
+  },
+  {
+    "root": "ישב",
+    "topic": {
+      "ru": "сидеть",
+      "uk": "сидіти",
+      "en": "to sit"
+    },
+    "bins": [
+      {
+        "id": "paal",
+        "he": "לָשֶׁבֶת",
+        "ru": "сидеть, жить",
+        "uk": "сидіти, жити",
+        "en": "to sit, to reside"
+      },
+      {
+        "id": "nifal",
+        "he": "לְהִוָּשֵׁב",
+        "ru": "быть заселённым (книжн.)",
+        "uk": "бути заселеним (книжн.)",
+        "en": "to be inhabited (formal)"
+      },
+      {
+        "id": "piel",
+        "he": "לְיַשֵּׁב",
+        "ru": "заселять, урегулировать",
+        "uk": "заселяти, врегульовувати",
+        "en": "to populate, to resolve"
+      },
+      {
+        "id": "pual",
+        "he": "יֻשַּׁב",
+        "ru": "был урегулирован, заселён",
+        "uk": "був врегульований, заселений",
+        "en": "was resolved, populated"
+      },
+      {
+        "id": "hifil",
+        "he": "לְהוֹשִׁיב",
+        "ru": "усаживать, поселять",
+        "uk": "садовити, поселяти",
+        "en": "to seat, to settle someone"
+      },
+      {
+        "id": "hufal",
+        "he": "הוּשַׁב",
+        "ru": "был усажен, поселен",
+        "uk": "був посаджений, поселений",
+        "en": "was seated, settled"
+      },
+      {
+        "id": "hitpael",
+        "he": "לְהִתְיַשֵּׁב",
+        "ru": "садиться, поселяться",
+        "uk": "сідати, оселятися",
+        "en": "to sit down, to settle"
+      }
+    ],
+    "excluded": {},
+    "review_note": "Pealim and Hebrew Wiktionary root ישב; formal but established nifal included. Administrator approval required before import."
+  }
+]

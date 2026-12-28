@@ -58,6 +58,27 @@ var trialLabels={
  uk:['Залишилося таблиць:','Ліміт пробних таблиць вичерпано.'],
  en:['Tables left:','The trial table limit has been reached.']
 };
+var trialPaymentCopy={
+ ru:['Бесплатный лимит исчерпан. Для снятия ограничения ','оплатите доступ к сайту'],
+ uk:['Безкоштовний ліміт вичерпано. Щоб зняти обмеження, ','оплатіть доступ до сайту'],
+ en:['The free trial limit has been reached. To remove the limit, ','pay for access to the site']
+};
+function trialLimitError(){
+ var err=new Error(trialLabels[lang()][1]);
+ err.code='trial_additions_exhausted';
+ return err;
+}
+function noteTrialPayment(){
+ var copy=trialPaymentCopy[lang()]||trialPaymentCopy.ru;
+ note(copy[0]);
+ var n=el('verb-action-status');
+ if(!n)return;
+ var a=document.createElement('a');
+ a.href='https://mashegu.github.io/hebrewverbs/sections-test/index-verbs.html';
+ a.textContent=copy[1];
+ a.style.textDecoration='underline';
+ n.append(a,document.createTextNode('.'));
+}
 var trialHelp={
   "ru": [
     "Как пользоваться сайтом",
@@ -149,7 +170,7 @@ async function storageRequest(path,method,body){
   }
   if(trialMode&&detail==='trial_additions_exhausted'){
    await storageRequest('/verbs');
-   throw Error(trialLabels[lang()][1]);
+   throw trialLimitError();
   }
   throw Error('Хранилище: HTTP '+response.status);
  }
@@ -961,7 +982,7 @@ async function action(kind,target){
    if(!target&&(typedVoting||unknownVotingInfinitive)){
     var existing=Object.values(records).filter(isVotingExampleRecord);
     var previous=existing.find(record=>record.base===votingInfinitive)||existing[0];
-    if(!previous&&trialMode&&remainingTrial?.additions===0)throw Error(trialLabels[lang()][1]);
+    if(!previous&&trialMode&&remainingTrial?.additions===0)throw trialLimitError();
     var votingRecord=previous?correctedVotingRecord(previous):votingConjugation();
     if(!previous&&records[votingRecord.base])votingRecord.base+=':vote';
     if(votingRecord===previous){
@@ -984,7 +1005,7 @@ async function action(kind,target){
     // Allow repairing an older incomplete entry even when no new slots remain.
     var repair=target?rootMatches.filter(rec=>!completeSavedTable(rec)):
       findVerbRecords(records,q,function(rec){return !completeSavedTable(rec);});
-    if(remainingTrial?.additions===0&&!repair.length)throw Error(trialLabels[lang()][1]);
+    if(remainingTrial?.additions===0&&!repair.length)throw trialLimitError();
    }
   }
   if(section==='roots'&&kind==='add'&&pending?.section==='roots'&&pending.key===rootRecord.base&&norm(pending.q)===norm(q)){
@@ -1039,7 +1060,8 @@ async function action(kind,target){
  }catch(err){
   pending=null;
   if(section==='examples'&&(selectedExample!==exampleRecord||mode()!=='examples'))return false;
-  if(err?.code==='verb_not_found')note(verbNotFoundCopy[lang()]);
+  if(err?.code==='trial_additions_exhausted')noteTrialPayment();
+  else if(err?.code==='verb_not_found')note(verbNotFoundCopy[lang()]);
   else {
    console.error('Automatic AI:',err);
    note('Ошибка: '+(err?.message||String(err))+'. Попробуйте ещё раз.');

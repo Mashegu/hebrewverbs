@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Мой аккаунт — Склонение слов и предлогов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:500px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:22px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}#home{font-size:1.125rem;font-weight:700;text-decoration-thickness:2px;text-underline-offset:3px}
+.langs{display:flex;gap:5px}.langs button{background:#fff;color:#174797;border-color:#cbd5e1;padding:6px 9px}.langs [aria-pressed=true]{background:#215cc5;color:#fff;border-color:#215cc5}
+h1{margin:12px 0;font-size:1.55rem;line-height:1.25}h2{font-size:1.05rem;margin:12px 0 8px}
+form{display:grid;gap:8px}input,button{font:inherit;border-radius:8px;padding:9px 12px}
+input{width:100%;border:1px solid #8899af;margin-bottom:6px}#email[readonly]{background:#f5f7fb}
+button,.action{border:1px solid #215cc5;background:#215cc5;color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}a,.secondary{color:#174797}.secondary{background:transparent;border:0;padding:8px 0;text-align:start}.action{display:block;padding:9px 12px;text-align:center;border-radius:8px;text-decoration:none;font-weight:650}
+:focus-visible{outline:2px solid #215cc5;outline-offset:2px}
+[hidden]{display:none!important}.message:empty{display:none}.message{margin:10px 0;color:#46566d}
+.identity{display:flex;align-items:center;gap:10px;border-bottom:1px solid #dfe5ee;padding:4px 0 12px}
+.identity .info{min-width:0;flex:1}.name{font-weight:650;overflow-wrap:anywhere}.email{overflow-wrap:anywhere}
+.check{color:#215cc5;font-weight:650;font-size:23px;line-height:1;flex:none;transition:color .15s,font-size .15s;font-family:Arial,sans-serif}
+.check.paid{color:#d71920;font-size:38px;font-weight:900}
+#pay,#open{width:100%;margin:10px 0}#logout{margin-top:10px}
+#admin-price{border-top:1px solid #dfe5ee;margin-top:16px;padding-top:12px}.price-row{display:flex;align-items:center;gap:8px}.price-row input{max-width:128px;margin:0}.price-row button{padding:7px 12px}
+</style></head><body><main>
+<div class="top"><a id="home" href="/index-preps.html">На главную</a><div class="langs" aria-label="Language"><button type="button" data-lang="ru">RU</button><button type="button" data-lang="uk">UK</button><button type="button" data-lang="en">EN</button></div></div>
+<h1 id="heading">Мой аккаунт</h1>
+<form id="form" hidden>
+<div id="details"><label id="name-label" for="name">Имя</label><input id="name" name="name" autocomplete="given-name" maxlength="80" required>
+<label id="email-label" for="email">Электронная почта</label><input id="email" type="email" name="email" dir="ltr" autocomplete="username" maxlength="254" required></div>
+<div id="confirmation" hidden><p id="code-reference"></p><label id="code-label" for="code">Код из письма</label><input id="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" disabled></div>
+<button id="submit" type="submit">Получить код</button><button id="resend" class="secondary" type="button" hidden>Отправить код ещё раз</button>
+</form>
+<button id="toggle" class="secondary" type="button" hidden></button>
+<p id="status" class="message" role="status">Проверяем вход…</p>
+<section id="account" hidden>
+<div class="identity"><div class="info"><div class="name" id="identity-name"></div><div class="email" id="identity-email" dir="ltr"></div></div><span id="check" class="check" role="img" aria-label="Регистрация подтверждена">✓</span></div>
+<p id="registered-status" class="message" role="status"></p>
+<h2 id="section-title">Склонение слов и предлогов</h2>
+<p id="checkout-status" class="message" role="status"></p>
+<button id="pay" type="button" hidden></button>
+<a id="open" class="action" href="/registration-test/account/preps/lesson?lang=ru" hidden>Перейти к склонению</a>
+<section id="admin-price" hidden><h2 id="price-label">Цена доступа к склонению (₪)</h2><div class="price-row"><input id="price" type="number" min="0" max="100000" step="1" inputmode="numeric" aria-labelledby="price-label"><button id="save-price" type="button">Сохранить</button></div><p id="price-status" role="status" class="message"></p></section>
+<button id="logout" type="button">Выйти</button></section>
+</main><script>
+'use strict';
+const langCopy={
+ru:{home:'На главную',account:'Мой аккаунт',register:'Регистрация',login:'Вход',name:'Имя',email:'Электронная почта',code:'Код из письма',create:'Создать аккаунт',send:'Получить код',verify:'Подтвердить код',resend:'Отправить код ещё раз',switchLogin:'Уже есть аккаунт? Войти',switchRegister:'Зарегистрироваться',back:'Назад',logout:'Выйти',checking:'Проверяем вход…',sent:'Проверьте почту. Введите код из письма.',reference:'Откройте письмо с меткой',registered:'Регистрация подтверждена',paid:'Оплата склонения подтверждена',testPaid:'Тестовая оплата склонения подтверждена',section:'Склонение слов и предлогов',unknown:'Проверяем статус оплаты…',unpaid:'Доступ к склонению ещё не оплачен.',free:'Доступ на время тестирования бесплатный.',admin:'Доступ автора.',pending:'Ждём подтверждения оплаты от Allpay.',test:'Тестовый режим Allpay.',priceUnknown:'Цена доступа ещё не установлена.',pay:n=>'Оплатить склонение · '+n+' ₪',open:'Перейти к склонению',price:'Цена доступа к склонению (₪)',save:'Сохранить',saved:'Цена сохранена.',priceError:'Введите целое число от 0 до 100000.',invalid_code:'Код неверный или истёк. Запросите новый.',retry_later:'Слишком много запросов. Попробуйте позже.',invalid_email:'Проверьте адрес электронной почты.',invalid_name:'Введите имя.',email_unavailable:'Не удалось отправить письмо. Попробуйте позже.',sign_in_required:'Войдите в аккаунт снова.',allpay_mode_mismatch:'Режим Allpay не совпадает с настройками сайта.',allpay_unavailable:'Оплата сейчас недоступна.',price_not_configured:'Цена доступа ещё не установлена.',error:'Ошибка сервера. Попробуйте ещё раз.'},
+uk:{home:'На головну',account:'Мій обліковий запис',register:'Реєстрація',login:'Вхід',name:'Ім’я',email:'Електронна пошта',code:'Код із листа',create:'Створити обліковий запис',send:'Отримати код',verify:'Підтвердити код',resend:'Надіслати код ще раз',switchLogin:'Уже є обліковий запис? Увійти',switchRegister:'Зареєструватися',back:'Назад',logout:'Вийти',checking:'Перевіряємо вхід…',sent:'Перевірте пошту. Введіть код із листа.',reference:'Відкрийте лист із позначкою',registered:'Реєстрацію підтверджено',paid:'Оплату відмінювання підтверджено',testPaid:'Тестову оплату відмінювання підтверджено',section:'Відмінювання слів і прийменників',unknown:'Перевіряємо статус оплати…',unpaid:'Доступ до відмінювання ще не оплачено.',free:'Доступ на час тестування безкоштовний.',admin:'Доступ автора.',pending:'Чекаємо підтвердження оплати від Allpay.',test:'Тестовий режим Allpay.',priceUnknown:'Ціну доступу ще не встановлено.',pay:n=>'Оплатити відмінювання · '+n+' ₪',open:'Перейти до відмінювання',price:'Ціна доступу до відмінювання (₪)',save:'Зберегти',saved:'Ціну збережено.',priceError:'Введіть ціле число від 0 до 100000.',invalid_code:'Код неправильний або прострочений. Запитайте новий.',retry_later:'Забагато запитів. Спробуйте пізніше.',invalid_email:'Перевірте адресу електронної пошти.',invalid_name:'Введіть ім’я.',email_unavailable:'Не вдалося надіслати листа. Спробуйте пізніше.',sign_in_required:'Увійдіть знову.',allpay_mode_mismatch:'Режим Allpay не відповідає налаштуванням сайту.',allpay_unavailable:'Оплата зараз недоступна.',price_not_configured:'Ціну доступу ще не встановлено.',error:'Помилка сервера. Спробуйте ще раз.'},
+en:{home:'Home',account:'My account',register:'Registration',login:'Sign in',name:'Name',email:'Email',code:'Email code',create:'Create account',send:'Get a code',verify:'Verify code',resend:'Send another code',switchLogin:'Already have an account? Sign in',switchRegister:'Register',back:'Back',logout:'Sign out',checking:'Checking your session…',sent:'Check your email. Enter the code from the message.',reference:'Open the email marked',registered:'Registration confirmed',paid:'Declension payment confirmed',testPaid:'Test declension payment confirmed',section:'Word and Preposition Inflection',unknown:'Checking payment status…',unpaid:'Declension access has not been paid for.',free:'Access is free during testing.',admin:'Author access.',pending:'Waiting for payment confirmation from Allpay.',test:'Allpay test mode.',priceUnknown:'The access price has not been set.',pay:n=>'Pay for declension · '+n+' ₪',open:'Open declension',price:'Declension access price (₪)',save:'Save',saved:'Price saved.',priceError:'Enter a whole number from 0 to 100000.',invalid_code:'The code is incorrect or expired. Request a new one.',retry_later:'Too many requests. Try again later.',invalid_email:'Check your email address.',invalid_name:'Enter your name.',email_unavailable:'Could not send the email. Try again later.',sign_in_required:'Sign in again.',allpay_mode_mismatch:'The Allpay payment mode does not match the site configuration.',allpay_unavailable:'Payment is currently unavailable.',price_not_configured:'The access price has not been set.',error:'Server error. Try again.'}
+};
+const el=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let lang=Object.hasOwn(langCopy,params.get('lang'))?params.get('lang'):'ru';
+let mode=params.get('mode')==='register'?'register':'login';
+let account=null, checkout=null, challenge=null, reference='', loginReady=false, busy=false, epoch=0, timer=null;
+let statusKey='checking', checkoutError='', priceKey='';
+const copy=()=>langCopy[lang];
+const api='/registration-test/account/';
+const preps=api+'preps/';
+const email=el('email');
+const lessons=()=>preps+'lesson?'+new URLSearchParams({lang});
+function showStatus(key){statusKey=key;el('status').textContent=copy()[key]||'';}
+function showPriceStatus(key){priceKey=key;el('price-status').textContent=copy()[key]||'';}
+function stopPoll(){++epoch;clearTimeout(timer);}
+function render(){
+ const c=copy(), signed=Boolean(account?.email), confirming=Boolean(challenge);
+ document.documentElement.lang=lang; el('heading').textContent=signed?c.account:c[mode];document.title=el('heading').textContent+' — '+c.section;
+ for(const [id,key] of Object.entries({'home':'home','name-label':'name','email-label':'email','code-label':'code','logout':'logout','resend':'resend','section-title':'section','open':'open','price-label':'price','save-price':'save'}))el(id).textContent=c[key];
+ el('home').href='/index-preps.html?'+new URLSearchParams({lang});
+ for(const button of document.querySelectorAll('[data-lang]'))button.setAttribute('aria-pressed',String(button.dataset.lang===lang));
+ el('form').hidden=el('toggle').hidden=!loginReady||signed;el('account').hidden=!signed;
+ el('name').hidden=el('name-label').hidden=confirming||mode!=='register';el('name').disabled=el('name').hidden;
+ email.readOnly=confirming;el('confirmation').hidden=el('resend').hidden=!confirming;el('code').disabled=!confirming;el('code').required=confirming;
+ el('code-reference').textContent=reference?c.reference+' ['+reference+'].':'';
+ el('submit').textContent=confirming?c.verify:mode==='register'?c.create:c.send;
+ el('toggle').textContent=confirming?c.back:mode==='register'?c.switchLogin:c.switchRegister;
+ el('submit').disabled=el('toggle').disabled=el('resend').disabled=busy;
+ el('identity-name').textContent=signed?account.name||'—':'';
+ el('identity-email').textContent=signed?account.email:'';
+ const livePaid=checkout?.paid===true, testPaid=checkout?.test_paid===true;
+ const paid=livePaid||testPaid, status=livePaid?'paid':testPaid?'testPaid':'registered';
+ el('check').textContent=paid?'✔':'✓';el('check').classList.toggle('paid',paid);el('check').setAttribute('aria-label',c[status]);el('check').title=c[status];
+ el('registered-status').textContent=signed?c[status]:'';
+ el('admin-price').hidden=!(signed&&account.admin===true&&checkout?.admin===true);
+ const price=checkout?.amount_ils;
+ el('pay').hidden=!(signed&&checkout&&checkout.access===false&&Number.isInteger(price)&&price>0);
+ el('pay').textContent=Number.isInteger(price)?c.pay(price):'';
+ el('open').hidden=!(signed&&checkout?.access===true);el('open').href=lessons();
+ let message=checkoutError?c[checkoutError]||c.error:!checkout?c.unknown:'';
+ if(!message&&checkout){
+   if(checkout.pending===true&&!checkout.access)message=c.pending;
+   else if(!checkout.access&&price===null)message=c.priceUnknown;
+   else if(!checkout.access)message=c.unpaid+(checkout.test_mode?' '+c.test:'');
+   else if(!paid)message=checkout.admin?c.admin:price===0?c.free:'';
+ }
+ el('checkout-status').textContent=message;
+ showStatus(statusKey);showPriceStatus(priceKey);
+}
+async function request(path,payload){
+ const response=await fetch(api+path,{credentials:'same-origin',cache:'no-store',...(payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})});
+ let data;try{data=await response.json();}catch{throw Error('error');}
+ if(!response.ok)throw Error(typeof data?.detail==='string'?data.detail:'error');
+ return data;
+}
+function errorKey(error){return Object.hasOwn(copy(),error.message)?error.message:'error';}
+async function refreshPayment(version=epoch,checks=0){
+ if(!account)return;
+ try{
+   const result=await request('preps/checkout');
+   if(version!==epoch||!account)return;
+   if(result.section!=='preps'||typeof result.paid!=='boolean'||typeof result.test_paid!=='boolean')throw Error('error');
+   checkout=result;checkoutError='';
+   if(document.activeElement!==el('price'))el('price').value=Number.isInteger(result.configured_amount_ils)?result.configured_amount_ils:'';
+   render();
+   if(!result.access&&(result.pending||params.get('payment')==='return')&&checks<29)
+     timer=setTimeout(()=>refreshPayment(version,checks+1),3000);
+ }catch(error){if(version===epoch){if(error.message==='sign_in_required'){mode='login';signedIn(null);showStatus('sign_in_required');}else{checkout=null;checkoutError=errorKey(error);render();}}}
+}
+function signedIn(data){
+ stopPoll();account=data?.email?data:null;checkout=null;challenge=null;reference='';checkoutError='';priceKey='';loginReady=true;showStatus('');render();if(account)void refreshPayment();
+}
+async function formAction(resend=false){
+ if(busy)return;
+ busy=true;showStatus('');render();
+ try{
+  if(!challenge||resend){
+   const data=await request('code',{email:email.value,name:mode==='register'?el('name').value:'',lang});
+   challenge=data.challenge;reference=data.reference||'';el('code').value='';showStatus('sent');render();el('code').focus();
+  }else{
+   const data=await request('confirm',{challenge,code:el('code').value});
+   el('form').reset();signedIn(data);
+  }
+ }catch(error){if(challenge&&!resend)el('code').value='';showStatus(errorKey(error));}
+ finally{busy=false;render();}
+}
+el('form').addEventListener('submit',event=>{event.preventDefault();void formAction();});
+el('resend').addEventListener('click',()=>void formAction(true));
+el('toggle').addEventListener('click',()=>{if(busy)return;if(challenge){challenge=null;reference='';}else mode=mode==='register'?'login':'register';el('code').value='';showStatus('');render();el(mode==='register'?'name':'email').focus();});
+for(const button of document.querySelectorAll('[data-lang]'))button.addEventListener('click',()=>{
+ lang=button.dataset.lang;const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);render();
+});
+el('logout').addEventListener('click',async()=>{
+ el('logout').disabled=true;
+ try{await request('logout',{});mode='login';signedIn(null);const url=new URL(location.href);url.searchParams.delete('payment');url.searchParams.set('mode','login');history.replaceState(null,'',url);params.delete('payment');}
+ catch(error){showStatus(errorKey(error));}finally{el('logout').disabled=false;}
+});
+el('pay').addEventListener('click',async()=>{
+ const version=epoch;el('pay').disabled=true;checkoutError='';render();
+ try{
+  const result=await request('preps/checkout',{lang});
+  if(version!==epoch||!account)return;
+  if(result.access===true){await refreshPayment(version);return;}
+  const url=new URL(result.payment_url);
+  if(url.protocol!=='https:'||url.hostname!=='allpay.to'||url.port||url.username||url.password)throw Error('error');
+  location.assign(url.href);
+ }catch(error){if(version===epoch){checkoutError=errorKey(error);render();}}
+ finally{el('pay').disabled=false;}
+});
+el('save-price').addEventListener('click',async()=>{
+ if(!el('price').value.trim()||!el('price').checkValidity()){showPriceStatus('priceError');return;}
+ const amount=Number(el('price').value),version=epoch;if(!Number.isInteger(amount)||amount<0||amount>100000){showPriceStatus('priceError');return;}
+ el('save-price').disabled=true;
+ try{await request('preps/admin/price',{amount_ils:amount});if(version===epoch){showPriceStatus('saved');stopPoll();await refreshPayment();}}
+ catch(error){if(version===epoch)showPriceStatus(errorKey(error));}finally{el('save-price').disabled=false;}
+});
+render();
+request('session').then(signedIn).catch(error=>{loginReady=true;showStatus(errorKey(error));render();});
+addEventListener('pageshow',event=>{if(event.persisted&&account){stopPoll();void refreshPayment();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&account){stopPoll();void refreshPayment();}});
+</script></body></html>

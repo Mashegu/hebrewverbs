@@ -1,0 +1,6 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Мой аккаунт</title><script>
+const q=new URLSearchParams(location.search),dest=new URL('https://hebrewverbs-api.duckdns.org/registration-test/');
+dest.searchParams.set('section','preps');
+for(const [key,allowed] of Object.entries({lang:['ru','uk','en'],mode:['login','register'],view:['account','checkout'],payment:['return'],test:['1']})){const v=q.get(key);if(allowed.includes(v))dest.searchParams.set(key,v);}
+location.replace(dest.href);
+</script><a href="https://hebrewverbs-api.duckdns.org/registration-test/?section=preps&amp;mode=login">Мой аккаунт / Мій обліковий запис / My account</a></html>

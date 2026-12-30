@@ -10,15 +10,18 @@ body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.45 
 main{max-width:780px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:clamp(14px,4vw,24px)}
 a{color:#174797;font-weight:700}
 .admin-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
+.section-menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.section-menu a,.section-menu span{display:inline-block;border:1px solid #215cc5;border-radius:8px;padding:7px 11px;text-decoration:none;font-weight:600}
+.section-menu a[aria-current="page"]{background:#215cc5;color:#fff}
+.section-menu span{color:#778293;border-color:#b9c4d2}
 h1{margin:12px 0 8px;font-size:1.55rem}
 .scroll{overflow:auto}
 table{width:100%;table-layout:fixed;border-collapse:collapse}
 .user-name{width:24%}
-.user-status{width:4.3rem}
 th,td{text-align:start;padding:9px 8px;border-bottom:1px solid #dfe5ee}
 th{background:#edf2fa;white-space:nowrap}
 td{overflow-wrap:anywhere}
-.status-cell{white-space:nowrap;text-align:end;padding-inline:4px}
+.status-cell .mark{display:inline-block;margin-inline-start:.35rem;vertical-align:middle;line-height:1}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #price-form{margin-top:10px}
 #price-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;border:0}
@@ -29,8 +32,8 @@ td{overflow-wrap:anywhere}
 #price-status{margin:4px 0 0}
 #price-status:empty{display:none}
 .registered{color:#174db1}
-.paid{color:#b42318}
 .mark{font-size:1.2rem;font-weight:750}
+.mark.paid{color:#b42318;font-size:1.65rem;font-weight:900}
 button.reset-account{margin:0 0 0 .5rem;padding:0 .45rem;color:#b42318;font-size:1rem}
 button{margin-top:12px;margin-inline-end:8px;padding:7px 11px;border:1px solid #215cc5;border-radius:8px;background:#fff;color:#174797;font:inherit;cursor:pointer}
 [hidden],#message:empty{display:none!important}
@@ -43,11 +46,16 @@ button{margin-top:12px;margin-inline-end:8px;padding:7px 11px;border:1px solid #
 <a id="account" data-text="account" href="https://hebrewverbs-api.duckdns.org/registration-test/?mode=login&amp;view=account">Мой аккаунт</a>
 <a id="test-toggle" href="?test=1">Тестирование</a>
 </nav>
+<nav class="section-menu" aria-label="Разделы" data-label="sections">
+ <a id="switch-verbs" data-text="verbs" href="?section=verbs">Спряжение</a>
+ <a id="switch-preps" data-text="preps" href="?section=preps">Склонение</a>
+ <span id="switch-topics" data-text="topics" aria-disabled="true" data-label="topicsReserved">Темы</span>
+</nav>
 <h1 id="title" data-text="title">Список пользователей</h1>
 <div id="list" class="scroll" hidden>
  <table aria-labelledby="title">
-  <colgroup><col class="user-name"><col><col class="user-status"></colgroup>
-  <thead class="sr-only"><tr><th scope="col" data-text="name">Имя</th><th scope="col" data-text="email">Электронная почта</th><th scope="col" data-text="status">Статус</th></tr></thead>
+  <colgroup><col class="user-name"><col></colgroup>
+  <thead class="sr-only"><tr><th scope="col" data-text="name">Имя</th><th scope="col" data-text="email">Электронная почта</th></tr></thead>
   <tbody id="rows"></tbody>
  </table>
 </div>
@@ -70,16 +78,19 @@ const el = id => document.getElementById(id);
 const adminUrl = new URL('https://hebrewverbs-api.duckdns.org/registration-test/account/admin/progress');
 const options = new URLSearchParams(location.search);
 const testView = options.get('test') === '1';
+const section = options.get('section') === 'preps' ? 'preps' : 'verbs';
+const priceRoute = section === 'preps' ? '/registration-test/account/preps/admin/price' : '/registration-test/account/admin/progress/price';
+const publicPriceRoute = section === 'preps' ? '/registration-test/account/preps/price' : '/registration-test/access-price';
 const translations = {
   ru: {
-    documentTitle: 'Список пользователей — Изучаем иврит', navigation: 'Навигация',
+    documentTitle: 'Список пользователей — Изучаем иврит', navigation: 'Навигация', sections:'Разделы', verbs:'Спряжение', preps:'Склонение', topics:'Темы', topicsReserved:'Темы — пока не подключены', testPaid:'Тестовая оплата подтверждена', priceUnset:'Установите цену для этого раздела.',
     home: 'На главную', account: 'Мой аккаунт', test: 'Тестирование', live: 'Рабочий режим', title: 'Список пользователей',
     name: 'Имя', email: 'Электронная почта', status: 'Статус',
     registered: 'Зарегистрирован', paid: 'Оплатил', unknown: 'Статус неизвестен',
     price: 'Цена, ₪', priceUp: 'Увеличить цену на 1 шекель', priceDown: 'Уменьшить цену на 1 шекель',
     savePrice: 'Сохранить цену', more: 'Показать ещё',
     reset: 'Сбросить тестовый аккаунт',
-    confirmReset: 'Сбросить тестовый аккаунт {email}? Этот адрес можно будет зарегистрировать заново.',
+    confirmReset: 'Сбросить общий тестовый аккаунт {email} для обоих разделов? Этот адрес можно будет зарегистрировать заново.',
     resetting: 'Сбрасываем тестовый аккаунт…',
     resetDone: 'Тестовый аккаунт сброшен. Адрес можно зарегистрировать заново.',
     resetError: 'Не удалось сбросить тестовый аккаунт.',
@@ -91,14 +102,14 @@ const translations = {
     openAdmin: 'Открыть список пользователей на сервере',
   },
   uk: {
-    documentTitle: 'Список користувачів — Вивчаємо іврит', navigation: 'Навігація',
+    documentTitle: 'Список користувачів — Вивчаємо іврит', navigation: 'Навігація', sections:'Розділи', verbs:'Дієвідмінювання', preps:'Відмінювання', topics:'Теми', topicsReserved:'Теми — ще не підключено', testPaid:'Тестову оплату підтверджено', priceUnset:'Установіть ціну для цього розділу.',
     home: 'На головну', account: 'Мій обліковий запис', test: 'Тестування', live: 'Робочий режим', title: 'Список користувачів',
     name: 'Ім’я', email: 'Електронна пошта', status: 'Статус',
     registered: 'Реєстрацію підтверджено', paid: 'Оплачено', unknown: 'Статус невідомий',
     price: 'Ціна, ₪', priceUp: 'Збільшити ціну на 1 шекель', priceDown: 'Зменшити ціну на 1 шекель',
     savePrice: 'Зберегти ціну', more: 'Показати ще',
     reset: 'Скинути тестовий обліковий запис',
-    confirmReset: 'Скинути тестовий обліковий запис {email}? Цю адресу можна буде зареєструвати знову.',
+    confirmReset: 'Скинути спільний тестовий обліковий запис {email} для обох розділів? Цю адресу можна буде зареєструвати знову.',
     resetting: 'Скидаємо тестовий обліковий запис…',
     resetDone: 'Тестовий обліковий запис скинуто. Адресу можна зареєструвати знову.',
     resetError: 'Не вдалося скинути тестовий обліковий запис.',
@@ -110,14 +121,14 @@ const translations = {
     openAdmin: 'Відкрити список користувачів на сервері',
   },
   en: {
-    documentTitle: 'Users — Learn Hebrew', navigation: 'Navigation',
+    documentTitle: 'Users — Learn Hebrew', navigation: 'Navigation', sections:'Sections', verbs:'Conjugation', preps:'Declension', topics:'Topics', topicsReserved:'Topics — not yet available', testPaid:'Test payment confirmed', priceUnset:'Set the price for this section.',
     home: 'Home', account: 'My account', test: 'Test mode', live: 'Live mode', title: 'Users',
     name: 'Name', email: 'Email', status: 'Status',
     registered: 'Registered', paid: 'Paid', unknown: 'Unknown status',
     price: 'Price, ₪', priceUp: 'Increase price by 1 shekel', priceDown: 'Decrease price by 1 shekel',
     savePrice: 'Save price', more: 'Show more',
     reset: 'Reset test account',
-    confirmReset: 'Reset the test account {email}? This email address can be registered again.',
+    confirmReset: 'Reset the shared test account {email} for both sections? This email address can be registered again.',
     resetting: 'Resetting test account…',
     resetDone: 'Test account reset. The email address can be registered again.',
     resetError: 'Could not reset the test account.',
@@ -136,14 +147,25 @@ document.documentElement.lang = lang;
 document.title = copy.documentTitle;
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = copy[node.dataset.text];
 for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', copy[node.dataset.label]);
+if (section === 'preps') el('home').href = 'https://mashegu.github.io/hebrewverbs/sections-test/index-preps.html';
+for (const key of ['verbs','preps']) {
+  const tabUrl = new URL(adminUrl.href);
+  tabUrl.searchParams.set('lang',lang);
+  tabUrl.searchParams.set('section',key);
+  if (testView) tabUrl.searchParams.set('test','1');
+  const item=el('switch-'+key);
+  item.href=tabUrl.href;
+  if(key===section)item.setAttribute('aria-current','page');
+}
 for (const id of ['home', 'account']) {
   const destination = new URL(el(id).href);
   destination.searchParams.set('lang', lang);
-  if (id === 'account' && testView) destination.searchParams.set('test', '1');
+  if (id === 'account') { destination.searchParams.set('section', section); if(testView) destination.searchParams.set('test','1'); }
   el(id).href = destination.href;
 }
 const modeUrl = new URL(adminUrl.href);
 modeUrl.searchParams.set('lang', lang);
+modeUrl.searchParams.set('section', section);
 if (!testView) modeUrl.searchParams.set('test', '1');
 el('test-toggle').href = modeUrl.href;
 el('test-toggle').textContent = testView ? copy.live : copy.test;
@@ -154,19 +176,23 @@ let editingPrice = false;
 const statuses = {
   registered: {symbol:'✓', label:copy.registered, style:'registered'},
   trial: {symbol:'✓', label:copy.registered, style:'registered'},
-  paid: {symbol:'✓', label:copy.paid, style:'paid'}
+  paid: {symbol:'✓', label:copy.paid, style:'paid'},
+  test_paid: {symbol:'✓', label:copy.testPaid, style:'paid'}
 };
 function addRow(user) {
   const row = document.createElement('tr');
   row.insertCell().textContent = user.name || '—';
-  row.insertCell().textContent = user.email;
   const cell = row.insertCell();
   cell.className = 'status-cell';
+  const email = document.createElement('span');
+  email.textContent = user.email;
+  cell.append(email);
   const status = Object.hasOwn(statuses, user.status) ? statuses[user.status] : {symbol:'—', label:copy.unknown, style:''};
   const mark = document.createElement('span');
   mark.textContent = status.symbol;
   mark.className = 'mark ' + status.style;
   mark.title = status.label;
+  mark.setAttribute('role', 'img');
   mark.setAttribute('aria-label', status.label);
   cell.append(mark);
   if (testView && Number.isSafeInteger(user.reset_id) && user.reset_id > 0) {
@@ -213,6 +239,7 @@ async function load(refresh = false) {
     const pageLimit = refresh ? visiblePages : 1;
     for (let page = 0; page < pageLimit; page++) {
       const url = new URL('/registration-test/account/admin/progress/users', location.origin);
+      url.searchParams.set('section', section);
       if (testView) url.searchParams.set('test', '1');
       if (next !== null) url.searchParams.set('before', next);
       const response = await fetch(url, {cache:'no-store'});
@@ -226,6 +253,7 @@ async function load(refresh = false) {
       }
       if (!response.ok) throw new Error();
       const data = await response.json();
+      if (data.section !== section && !(section==='verbs' && data.section===undefined)) throw new Error();
       if (refresh && page === 0 && !editingPrice) await loadPrice(data.amount_ils);
       users.push(...data.users);
       next = data.next;
@@ -255,15 +283,16 @@ const validPrice = value => Number.isInteger(value) && value >= 0 && value <= Nu
 
 async function loadPrice(amount) {
   try {
-    if (!validPrice(amount)) {
-      const response = await fetch('/registration-test/access-price', {cache:'no-store'});
+    if (!validPrice(amount) && !(section==='preps' && amount===null)) {
+      const response = await fetch(publicPriceRoute, {cache:'no-store'});
       if (!response.ok) throw new Error();
       amount = (await response.json()).amount_ils;
     }
-    if (!validPrice(amount)) throw new Error();
+    if (!validPrice(amount) && !(section==='preps' && amount===null)) throw new Error();
     if (editingPrice) return;
-    price.value = amount;
-    if (priceControls.disabled) priceStatus.textContent = '';
+    price.value = amount===null ? '' : amount;
+    if (amount===null) priceStatus.textContent = copy.priceUnset;
+    else if (priceControls.disabled) priceStatus.textContent = '';
     priceControls.disabled = false;
   } catch {
     if (editingPrice) return;
@@ -290,7 +319,7 @@ el('price-form').addEventListener('submit', async event => {
   editingPrice = true;
   priceControls.disabled = true;
   try {
-    const response = await fetch('/registration-test/account/admin/progress/price', {
+    const response = await fetch(priceRoute, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({amount_ils:amount})
     });
@@ -315,6 +344,7 @@ if (location.origin === adminUrl.origin) {
   const link = document.createElement('a');
   if (testView) adminUrl.searchParams.set('test', '1');
   adminUrl.searchParams.set('lang', lang);
+  adminUrl.searchParams.set('section',section);
   link.href = adminUrl.href;
   link.textContent = copy.openAdmin;
   el('message').append(link);

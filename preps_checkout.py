@@ -28,7 +28,7 @@ class PrepsCheckoutRequest(BaseModel):
 
 
 class PrepsPriceRequest(BaseModel):
-    amount_ils: int = Field(ge=0, le=100000, strict=True)
+    amount_ils: int = Field(ge=0, le=1000000, strict=True)
 
 
 def ensure_tables(db):
@@ -86,8 +86,8 @@ def state(db, accounts, account):
 
 
 def account_url(lang, **args):
-    return "/account-preps.html?" + urlencode({"lang": lang if lang in LANG else "ru",
-           "mode": "login", "view": "account", **args})
+    return "/registration-test/?" + urlencode({"section": "preps", "lang": lang if lang in LANG else "ru",
+           "mode": "login", "view": "checkout", **args})
 
 
 def install(app, accounts, helpers):

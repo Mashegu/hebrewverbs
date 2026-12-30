@@ -147,7 +147,7 @@ document.documentElement.lang = lang;
 document.title = copy.documentTitle;
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = copy[node.dataset.text];
 for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', copy[node.dataset.label]);
-if (section === 'preps') el('home').href = 'https://mashegu.github.io/hebrewverbs/sections-test/index-preps.html';
+if (section === 'preps') el('home').href = 'https://hebrewverbs-api.duckdns.org/index-preps.html';
 for (const key of ['verbs','preps']) {
   const tabUrl = new URL(adminUrl.href);
   tabUrl.searchParams.set('lang',lang);

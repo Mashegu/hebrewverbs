@@ -1204,8 +1204,8 @@ h1,h2,h3,h4,h5,h6,
   <div id="verbSearchResults" class="verb-search-results" aria-label="Результаты поиска"></div>
 
 <div id="prepTopActionLinks" aria-label="AI / добавить / удалить">
-  <a id="prepTopAI" href="#" target="_blank" rel="noopener noreferrer" aria-label="Открыть AI">AI</a>
-  <a id="prepTopAdd" href="#" aria-label="Добавить из буфера">+</a>
+  <a id="prepTopAI" href="#" aria-label="Создать склонение и примеры">AI</a>
+  <a id="prepTopAdd" href="#" aria-label="Открыть таблицу">+</a>
   <a id="prepTopRemove" href="#" aria-label="Удалить">−</a>
 </div>
 
@@ -1221,7 +1221,7 @@ h1,h2,h3,h4,h5,h6,
     <a href="#" id="alwaysAiCodeAdd" aria-label="Добавить" style="flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;border:2px solid #111!important;border-radius:13px!important;background:#fff!important;color:#111!important;font:400 32px/1 Arial,Helvetica,sans-serif!important;padding:0!important;cursor:pointer!important;text-decoration:none!important;">+</a>
     <a href="#" id="alwaysAiCodeRemove" aria-label="Удалить пользовательскую запись" style="flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;border:2px solid #111!important;border-radius:13px!important;background:#fff!important;color:#111!important;font:400 32px/1 Arial,Helvetica,sans-serif!important;padding:0!important;cursor:pointer!important;text-decoration:none!important;">−</a>
   </div>
-  <div id="alwaysAiCodeStatus" style="min-height:16px!important;margin-top:5px!important;text-align:center!important;font:700 12px/1.2 Arial,Helvetica,sans-serif!important;color:#444!important;"></div>
+  <div id="alwaysAiCodeStatus" role="status" aria-live="polite" style="min-height:16px!important;margin-top:5px!important;text-align:center!important;font:700 12px/1.2 Arial,Helvetica,sans-serif!important;color:#444!important;"></div>
 </div>
 
 <h1 id="infHeader">Предлоги и слова</h1><div class="verbs-list">
@@ -1605,9 +1605,9 @@ body.search-input-active #verbsPanel:not(.prep-table-open) > .verbs-list{display
   }
 
   var UI={
-    ru:{title:"Склонение предлогов и слов",heading:"Предлоги и слова",search:"🔍 Введите предлог / слово",exit:"Выход",login:"Вход",section:"Склонение",ai:"Получить готовое склонение предлогов и слов",code:"Вставьте код TABLES из ИИ",del:"Удалить",clear:"Очистить",help:"Справка",guide:"Руководство пользователя",links:"Полезные ссылки",share:"Поделиться",notFound:"Предлог или слово не найдено в базе.",badCode:"Не найден правильный блок TABLES.",added:"Таблица добавлена и открыта.",removed:"Строка удалена.",guideText:"Введите предлог, слово или любую форму склонения. Нажмите строку, чтобы открыть таблицу. Кнопка «−» удаляет строку из личного списка. Если таблицы нет, получите блок TABLES в ИИ, вставьте его в поле и нажмите «+».",linksText:"Для поиска и проверки форм используйте надёжные словари и учебные материалы по современному ивриту."},
-    uk:{title:"Відмінювання прийменників і слів",heading:"Прийменники і слова",search:"🔍 Введіть прийменник / слово",exit:"Вихід",login:"Вхід",section:"Відмінювання",ai:"Отримати готове відмінювання прийменників і слів",code:"Вставте код TABLES із ШІ",del:"Видалити",clear:"Очистити",help:"Довідка",guide:"Посібник користувача",links:"Корисні посилання",share:"Поділитися",notFound:"Прийменник або слово не знайдено в базі.",badCode:"Не знайдено правильний блок TABLES.",added:"Таблицю додано й відкрито.",removed:"Рядок видалено.",guideText:"Введіть прийменник, слово або будь-яку форму відмінювання. Натисніть рядок, щоб відкрити таблицю. Кнопка «−» видаляє рядок з особистого списку. Якщо таблиці немає, отримайте блок TABLES у ШІ, вставте його в поле й натисніть «+».",linksText:"Для пошуку й перевірки форм використовуйте надійні словники та навчальні матеріали із сучасного івриту."},
-    en:{title:"Declension of prepositions and words",heading:"Prepositions and words",search:"🔍 Enter a preposition / word",exit:"Exit",login:"Login",section:"Declension",ai:"Get ready declension of prepositions and words",code:"Paste TABLES code from AI",del:"Delete",clear:"Clear",help:"Help",guide:"User guide",links:"Useful links",share:"Share",notFound:"The preposition or word is not in the database.",badCode:"No valid TABLES block was found.",added:"The table was added and opened.",removed:"The row was deleted.",guideText:"Enter a preposition, word, or any declined form. Click a row to open its table. The “−” button removes the row from your personal list. If the table is missing, get a TABLES block from AI, paste it into the field, and press “+” .",linksText:"Use reliable dictionaries and learning materials for Modern Hebrew to look up and verify forms."}
+    ru:{title:"Склонение предлогов и слов",heading:"Предлоги и слова",search:"🔍 Введите предлог / слово",exit:"Выход",login:"Вход",section:"Склонение",ai:"Получить готовое склонение предлогов и слов",code:"Вставьте код TABLES из ИИ",del:"Удалить",clear:"Очистить",help:"Справка",guide:"Руководство пользователя",links:"Полезные ссылки",share:"Поделиться",notFound:"Предлог или слово не найдено в базе.",badCode:"Не найден правильный блок TABLES.",added:"Таблица добавлена и открыта.",removed:"Строка удалена.",guideText:"Введите предлог, слово или любую форму склонения. Нажмите строку, чтобы открыть таблицу. Кнопка «−» удаляет строку из личного списка. Если таблицы нет, нажмите AI. Индикатор в «+» покажет ожидание. Готовые склонение и примеры откроются автоматически и сохранятся.",linksText:"Для поиска и проверки форм используйте надёжные словари и учебные материалы по современному ивриту."},
+    uk:{title:"Відмінювання прийменників і слів",heading:"Прийменники і слова",search:"🔍 Введіть прийменник / слово",exit:"Вихід",login:"Вхід",section:"Відмінювання",ai:"Отримати готове відмінювання прийменників і слів",code:"Вставте код TABLES із ШІ",del:"Видалити",clear:"Очистити",help:"Довідка",guide:"Посібник користувача",links:"Корисні посилання",share:"Поділитися",notFound:"Прийменник або слово не знайдено в базі.",badCode:"Не знайдено правильний блок TABLES.",added:"Таблицю додано й відкрито.",removed:"Рядок видалено.",guideText:"Введіть прийменник, слово або будь-яку форму відмінювання. Натисніть рядок, щоб відкрити таблицю. Кнопка «−» видаляє рядок з особистого списку. Якщо таблиці немає, натисніть AI. Індикатор у «+» покаже очікування. Готове відмінювання та приклади відкриються автоматично та збережуться.",linksText:"Для пошуку й перевірки форм використовуйте надійні словники та навчальні матеріали із сучасного івриту."},
+    en:{title:"Declension of prepositions and words",heading:"Prepositions and words",search:"🔍 Enter a preposition / word",exit:"Exit",login:"Login",section:"Declension",ai:"Get ready declension of prepositions and words",code:"Paste TABLES code from AI",del:"Delete",clear:"Clear",help:"Help",guide:"User guide",links:"Useful links",share:"Share",notFound:"The preposition or word is not in the database.",badCode:"No valid TABLES block was found.",added:"The table was added and opened.",removed:"The row was deleted.",guideText:"Enter a preposition, word, or any declined form. Click a row to open its table. The “−” button removes the row from your personal list. If the table is missing, press AI. The “+” shows progress. The completed forms and examples open automatically and are saved.",linksText:"Use reliable dictionaries and learning materials for Modern Hebrew to look up and verify forms."}
   };
 
   /* Database intentionally starts empty. אֵצֶל remains only the format pattern used in the AI prompt. */
@@ -1693,6 +1693,7 @@ function listVisibleKeys(){
 
   function renderHomeGuide(){}
   function showHome(){
+    cancelPrepRequest(true);
     currentKey=null;examplesMode=false;document.body.classList.remove("examples-workflow","preps-menu-open","examples-db-open");updateSectionHeadings();renderExamples();var panel=document.getElementById("verbsPanel");
     if(panel){panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode","manual-open");panel.scrollTop=0;}
     document.body.classList.remove("search-input-active");document.body.classList.add("home-guide-open");
@@ -1712,7 +1713,7 @@ function listVisibleKeys(){
     var help=document.getElementById("helpBtn");if(help){help.title=d.help;help.setAttribute("aria-label",d.help);}
     var hm=document.getElementById("helpMenu");if(hm){var b=hm.querySelectorAll("button[data-help-action]");if(b[0])b[0].textContent=d.guide;if(b[1])b[1].textContent=d.links;if(b[2])b[2].textContent=d.share;}
     document.querySelectorAll(".prep-delete-btn").forEach(function(b){b.title=d.del;b.setAttribute("aria-label",d.del);});
-    updateListLanguage();updateTableLanguage();renderExamples();updateSectionHeadings();renderHomeGuide();
+    updateListLanguage();updateTableLanguage();renderExamples();updateSectionHeadings();renderHomeGuide();refreshPrepAI();
   }
   function setLanguage(l){if(!UI[l])return;var panel=document.getElementById("verbsPanel"),pos=panel?panel.scrollTop:0;currentLang=l;applyLanguage();if(panel)panel.scrollTop=pos;try{localStorage.setItem(STORAGE_LANG,l);}catch(_){}}
 
@@ -1726,7 +1727,8 @@ function listVisibleKeys(){
   function openTable(key){
     var d=TABLES[key];
     if(!d||deletedKeys[key])return;
-    currentKey=key;
+    if(prepRequest)cancelPrepRequest(false);
+    currentKey=key;prepReadyKey=key;refreshPrepAI();
     document.body.classList.remove("home-guide-open","preps-menu-open","examples-db-open");
     var screen=document.getElementById("conjScreen"),panel=document.getElementById("verbsPanel");
     if(!screen||!panel)return;
@@ -1750,7 +1752,7 @@ function listVisibleKeys(){
       return '<div class="example-card"><div class="example-translation">'+esc(x[currentLang]||"")+'</div><div class="example-hebrew" lang="he" dir="rtl">'+esc(x.he)+'</div></div>';
     }).join("");
     if(!completeTable(d)){
-      var messages={ru:"Для полного комплекта получите код в разделе склонения.",uk:"Для повного комплекту отримайте код у розділі відмінювання.",en:"Get the complete set in Declension."};
+      var messages={ru:"Для полного комплекта нажмите AI в разделе склонения.",uk:"Для повного комплекту натисніть AI у розділі відмінювання.",en:"Get the complete set in Declension."};
       html+='<div class="example-status">'+esc(messages[currentLang])+'</div>';
     }
     box.innerHTML=html;
@@ -1779,6 +1781,7 @@ function listVisibleKeys(){
     var opening=typeof force==="boolean"?force:!document.body.classList.contains("preps-menu-open");
     document.body.classList.toggle("preps-menu-open",opening);
     if(opening){
+      if(prepRequest)cancelPrepRequest(true);
       document.body.classList.remove("home-guide-open","search-input-active");
       hideSearchResults();
     }
@@ -1788,6 +1791,7 @@ function listVisibleKeys(){
   window.togglePrepMenu=togglePrepMenu;
   function updateTableLanguage(){if(!currentKey)return;var d=TABLES[currentKey],page=document.querySelector("#conjScreen .prep-page[data-key]");if(!d||!page)return;var top=page.querySelector(".prep-topline"),sec=page.querySelector(".prep-section");if(top)top.textContent=textBase(d,currentLang);if(sec)sec.textContent=UI[currentLang].section;page.querySelectorAll(".prep-label[data-form-index]").forEach(function(e){var f=d.forms[Number(e.dataset.formIndex)];e.textContent=textForm(f,currentLang);});}
   function closeTable(){
+    cancelPrepRequest(false);
     var p=document.getElementById("verbsPanel");
     if(p){p.classList.remove("prep-table-open","table-open","examples-open");p.scrollTop=0;}
     currentKey=null;
@@ -1810,6 +1814,8 @@ function listVisibleKeys(){
   function removeKey(key){
     if(!key||!TABLES[key])return;
     delete TABLES[key];
+    if(prepReadyKey===key)prepReadyKey=null;
+    refreshPrepAI();
     delete listHiddenKeys[key];
     deletedKeys[key]=true;
     saveCustom();
@@ -1849,15 +1855,108 @@ function listVisibleKeys(){
   function hideSearchResults(){var b=document.getElementById("verbSearchResults");if(b){b.classList.remove("open");b.innerHTML="";}}
   function showAI(q){var p=document.getElementById("verbsPanel");if(p)p.classList.add("ai-mode");}
   function hideAI(){var p=document.getElementById("verbsPanel");if(p)p.classList.remove("ai-mode");}
-  function aiPrompt(q){return window.universalPrepPrompt(q);}
+  /* Automatic generation uses the same API, one complete JSON record per word. */
+  var prepRequest=null, prepReadyKey=null;
+  var PREP_API="https://hebrewverbs-api.duckdns.org/api/academy-test/generate";
+  var PREP_MESSAGES={
+    ru:{empty:"Введите слово или предлог.",wait:"Создаём склонение и примеры…",error:"Не удалось получить полный комплект. Нажмите AI ещё раз.",busy:"Сервер занят. Повторите немного позже.",unsupported:"Для этого слова нет подходящей таблицы склонения.",timeout:"Сервер не ответил вовремя. Повторите позже.",saved:"Комплект сохранён.",open:"Открыть таблицу",ai:"Создать склонение и примеры",close:"Закрыть таблицу",storage:"Таблица открыта, но постоянное хранилище недоступно."},
+    uk:{empty:"Введіть слово або прийменник.",wait:"Створюємо відмінювання та приклади…",error:"Не вдалося отримати повний комплект. Натисніть AI ще раз.",busy:"Сервер зайнятий. Повторіть трохи пізніше.",unsupported:"Для цього слова немає відповідної таблиці відмінювання.",timeout:"Сервер не відповів вчасно. Повторіть пізніше.",saved:"Комплект збережено.",open:"Відкрити таблицю",ai:"Створити відмінювання та приклади",close:"Закрити таблицю",storage:"Таблицю відкрито, але постійне сховище недоступне."},
+    en:{empty:"Enter a word or preposition.",wait:"Creating forms and examples…",error:"Could not get the complete set. Press AI to retry.",busy:"Server busy. Try again shortly.",unsupported:"No applicable declension table for this word.",timeout:"Server did not respond in time. Try again later.",saved:"Set saved.",open:"Open table",ai:"Create forms and examples",close:"Close table",storage:"Table opened, but persistent storage is unavailable."}
+  };
+  var prepStatus="";
+  function prepMessage(key){
+    prepStatus=key||"";
+    var el=document.getElementById("alwaysAiCodeStatus");
+    if(el)el.textContent=prepStatus?PREP_MESSAGES[currentLang][prepStatus]||"":"";
+  }
+  function refreshPrepAI(){
+    var add=document.getElementById("prepTopAdd"), ai=document.getElementById("prepTopAI"), rem=document.getElementById("prepTopRemove");
+    var waiting=!!prepRequest, ready=!!(prepReadyKey&&completeTable(TABLES[prepReadyKey])&&!deletedKeys[prepReadyKey]);
+    if(add){
+      add.classList.toggle("prep-ai-waiting",waiting);
+      add.classList.toggle("prep-ai-ready",!waiting&&ready);
+      add.setAttribute("aria-busy",String(waiting));
+      add.setAttribute("aria-disabled",String(waiting||!ready));
+      add.setAttribute("aria-label",PREP_MESSAGES[currentLang][waiting?"wait":"open"]);
+    }
+    if(ai){ai.setAttribute("aria-disabled",String(waiting));ai.setAttribute("aria-label",PREP_MESSAGES[currentLang].ai);}
+    if(rem)rem.setAttribute("aria-label",PREP_MESSAGES[currentLang].close);
+    prepMessage(prepStatus);
+  }
+  function cancelPrepRequest(resetReady){
+    if(prepRequest){var old=prepRequest;prepRequest=null;old.controller.abort();}
+    if(resetReady)prepReadyKey=null;
+    prepMessage("");refreshPrepAI();
+  }
+  function validPrepResponse(raw){
+    if(!raw||raw.section!=="declension"||typeof raw.key!=="string"||
+       !/^[א-ת]+(?:[ ׳״][א-ת]+)*$/.test(raw.key)||!completeTable(raw.table))return null;
+    var data=raw.table;
+    if(!["N","P"].includes(data.type))return null;
+    if(norm(raw.key)!==norm(data.base.he))return null;
+    // Copy only the expected fields rather than accepting executable code or extra properties.
+    function languageFields(v,langs){var out={};langs.forEach(function(l){out[l]=v[l].trim();});return out;}
+    return {key:raw.key,data:{type:data.type,base:languageFields(data.base,["he","ru","uk","en"]),forms:data.forms.map(function(f){
+      return {form:f.form.trim(),tr:languageFields(f.tr,["ru","uk","en"]),examples:languageFields(f.examples,["he","ru","uk","en"])};
+    })}};
+  }
+  function persistAndOpenPrep(key,data){
+    // Preserve complete tables already saved by the user; repair only incomplete records.
+    if(!completeTable(TABLES[key])||deletedKeys[key])TABLES[key]=data;
+    delete deletedKeys[key];delete listHiddenKeys[key];
+    saveCustom();renderList();
+    if(typeof window.markLatestAddedPrepWord==="function")window.markLatestAddedPrepWord(key);
+    cloudSavePrep(key,TABLES[key]);
+    try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}
+    setSection(false);
+    openTable(key);
+    prepReadyKey=key;
+    // saveCustom retains its old implementation. Detect a failed local write rather than promising persistence.
+    var saved=false;
+    try{saved=completeTable(JSON.parse(localStorage.getItem(STORAGE_CUSTOM)||"{}")[key]);}catch(_e){}
+    prepMessage(saved?"":"storage");refreshPrepAI();
+  }
+  async function generatePrep(){
+    if(prepRequest)return;
+    var input=document.getElementById("verbSearch"), term=input?input.value.trim():"";
+    if(!term){prepMessage("empty");return;}
+    var exact=findExact(term);
+    if(exact&&completeTable(TABLES[exact])){persistAndOpenPrep(exact,TABLES[exact]);return;}
+    var request={controller:new AbortController(),term:term};
+    prepRequest=request;prepReadyKey=null;prepMessage("wait");refreshPrepAI();
+    var timedOut=false;
+    var timer=setTimeout(function(){timedOut=true;request.controller.abort();},125000);
+    try{
+      var response=await fetch(PREP_API,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({section:"declension",topic:term,level:"beginner"}),signal:request.controller.signal});
+      if(!response.ok){
+        var error=new Error("HTTP "+response.status);error.status=response.status;throw error;
+      }
+      var result=validPrepResponse(await response.json());
+      if(!result)throw new Error("Incomplete declension");
+      if(prepRequest!==request||input.value.trim()!==term)return;
+      prepRequest=null;
+      persistAndOpenPrep(result.key,result.data);
+    }catch(error){
+      if(prepRequest!==request)return;
+      prepRequest=null;
+      prepMessage(timedOut?"timeout":error.status===429?"busy":error.status===422?"unsupported":"error");
+    }finally{
+      clearTimeout(timer);
+      if(prepRequest===request){prepRequest=null;prepMessage("");}
+      refreshPrepAI();
+    }
+  }
+  function openReadyPrep(){
+    if(prepRequest)return;
+    if(prepReadyKey&&completeTable(TABLES[prepReadyKey])&&!deletedKeys[prepReadyKey]){
+      setSection(false);openTable(prepReadyKey);return;
+    }
+    var q=document.getElementById("verbSearch"), key=q&&findExact(q.value);
+    if(key&&TABLES[key]){setSection(false);openTable(key);}
+  }
 
-  function handleSearch(){var q=document.getElementById("verbSearch"),v=q?q.value.trim():"";var clear=document.getElementById("clearVerbSearch");if(clear)clear.style.setProperty("display",(document.activeElement===q||v)?"block":"none","important");if(q&&document.activeElement===q)document.body.classList.add("search-input-active");var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel){panel.classList.remove("prep-table-open","table-open","examples-open");}if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();if(!v){hideSearchResults();hideAI();return;}document.body.classList.remove("home-guide-open");var deleted=findDeletedExact(v);if(deleted){hideAI();renderDeletedRestore(deleted);return;}var exact=findExact(v);if(exact){hideAI();hideSearchResults();openTable(exact);return;}var partial=findPartial(v);renderSearch(partial);if(partial.length)hideAI();else showAI(v);}
-
-  function extractTableBlock(raw){var text=String(raw||""),re=/TABLES\s*\[\s*([\"'])(.*?)\1\s*\]\s*=\s*/g,m=re.exec(text);if(!m)return null;var key=m[2],start=re.lastIndex;while(/\s/.test(text[start]||""))start++;if(text[start]!=="{")return null;var depth=0,quote=null,escp=false,end=-1;for(var i=start;i<text.length;i++){var ch=text[i];if(quote){if(escp){escp=false;continue;}if(ch==="\\"){escp=true;continue;}if(ch===quote)quote=null;continue;}if(ch==='\"'||ch==="'"||ch==='`'){quote=ch;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}if(end<0)return null;var objText=text.slice(start,end),obj;try{obj=Function('"use strict";return ('+objText+');')();}catch(_){return null;}if(!completeTable(obj))return null;obj.type="A";return {key:key,data:obj};}
-  function addFromCode(){var inp=document.getElementById("alwaysAiCodeInput"),st=document.getElementById("alwaysAiCodeStatus"),r=extractTableBlock(inp&&inp.value);if(!r){if(st)st.textContent={ru:"Нужен полный код: 10 форм и 10 примеров с переводами RU/UK/EN.",uk:"Потрібен повний код: 10 форм і 10 прикладів із перекладами RU/UK/EN.",en:"Full code required: 10 forms and 10 examples with RU/UK/EN translations."}[currentLang];return;}TABLES[r.key]=r.data;delete deletedKeys[r.key];delete listHiddenKeys[r.key];saveCustom();renderList();cloudSavePrep(r.key,r.data);try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}if(inp)inp.value="";if(st)st.textContent="";openTable(r.key);}
-  function removeCustomCurrent(){var q=document.getElementById("verbSearch"),st=document.getElementById("alwaysAiCodeStatus"),v=q?q.value.trim():"";if(!v){if(st)st.textContent="";return false;}var key=findExact(v);if(!key||builtins[key]){if(st)st.textContent=currentLang==="uk"?"Немає користувацького результату для видалення.":currentLang==="en"?"No user-added result to delete.":"Нет пользовательского результата для удаления.";return false;}delete TABLES[key];delete listHiddenKeys[key];deletedKeys[key]=true;saveCustom();cloudDeletePrep(key);renderList();if(currentKey===key)closeTable();if(st)st.textContent=UI[currentLang].removed;try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}return true;}
-  function directAiPrompt(q){return aiPrompt(q);}
-
+  function handleSearch(){cancelPrepRequest(true);var q=document.getElementById("verbSearch"),v=q?q.value.trim():"";var clear=document.getElementById("clearVerbSearch");if(clear)clear.style.setProperty("display",(document.activeElement===q||v)?"block":"none","important");if(q&&document.activeElement===q)document.body.classList.add("search-input-active");var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel){panel.classList.remove("prep-table-open","table-open","examples-open");}if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();if(!v){hideSearchResults();hideAI();return;}document.body.classList.remove("home-guide-open");var deleted=findDeletedExact(v);if(deleted){hideAI();renderDeletedRestore(deleted);return;}var exact=findExact(v);if(exact){hideAI();hideSearchResults();openTable(exact);return;}var partial=findPartial(v);renderSearch(partial);if(partial.length)hideAI();else showAI(v);}
 
   function helpAction(action){var d=UI[currentLang],pop=document.getElementById("hintPop"),title=document.getElementById("hintTitle"),text=document.getElementById("hintText");if(!pop||!title||!text)return;if(action==="guide"){title.textContent=d.guide;text.textContent=d.guideText;}else if(action==="links"){title.textContent=d.links;text.textContent=d.linksText;}else if(action==="share"){title.textContent=d.share;text.innerHTML='<button type="button" id="nativeShareBtn" class="paste-list-btn">'+esc(d.share)+'</button>';setTimeout(function(){var b=document.getElementById("nativeShareBtn");if(b)b.onclick=function(){if(navigator.share)navigator.share({title:d.title,url:location.href});else if(navigator.clipboard)navigator.clipboard.writeText(location.href);};},0);}pop.classList.add("open");var hm=document.getElementById("helpMenu");if(hm)hm.classList.remove("open");}
 
@@ -1868,135 +1967,12 @@ function listVisibleKeys(){
     var list=document.querySelector(".verbs-list");if(list)list.addEventListener("click",function(e){var del=e.target.closest(".prep-delete-btn");if(del){e.preventDefault();e.stopPropagation();removeKey(del.dataset.prepKey);return;}var card=e.target.closest(".prep-card");if(card){e.preventDefault();openTable(card.dataset.prepKey);}});
     var back=document.querySelector(".back-btn");if(back)back.addEventListener("click",function(e){if(document.getElementById("verbsPanel").classList.contains("prep-table-open")){e.preventDefault();closeTable();}});
     var q=document.getElementById("verbSearch");if(q){q.addEventListener("focus",function(){if(document.body.classList.contains("home-guide-open"))enterApp();document.body.classList.add("search-input-active");var c=document.getElementById("clearVerbSearch");if(c)c.style.setProperty("display","block","important");});q.addEventListener("blur",function(){var c=document.getElementById("clearVerbSearch");if(c&&!q.value.trim())c.style.setProperty("display","none","important");});q.addEventListener("input",handleSearch);q.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var k=findExact(q.value);if(k)openTable(k);else handleSearch();}});}
-    var clear=document.getElementById("clearVerbSearch");if(clear)clear.addEventListener("click",function(){if(q){q.value="";q.focus();}var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel)panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode");if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();hideSearchResults();hideAI();document.body.classList.add("search-input-active");clear.style.setProperty("display","block","important");});
+    var clear=document.getElementById("clearVerbSearch");if(clear)clear.addEventListener("click",function(){cancelPrepRequest(true);if(q){q.value="";q.focus();}var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel)panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode");if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();hideSearchResults();hideAI();document.body.classList.add("search-input-active");clear.style.setProperty("display","block","important");});
     var res=document.getElementById("verbSearchResults");if(res)res.addEventListener("click",function(e){var r=e.target.closest(".prep-restore-btn[data-prep-key]");if(r){e.preventDefault();restoreKey(r.dataset.prepKey);return;}var b=e.target.closest(".prep-result[data-prep-key]");if(b)openTable(b.dataset.prepKey);});
-    var code=document.getElementById("alwaysAiCodeInput"),add=document.getElementById("alwaysAiCodeAdd"),rem=document.getElementById("alwaysAiCodeRemove"),aiBtn=document.getElementById("alwaysAiCodeAI"),codeClear=document.getElementById("alwaysAiCodeClear"),st=document.getElementById("alwaysAiCodeStatus");
-
-    function updateDirectState(){
-      var liveTop=document.getElementById("verbSearch");
-      var liveCode=document.getElementById("alwaysAiCodeInput");
-      var liveAi=document.getElementById("alwaysAiCodeAI");
-      var liveAdd=document.getElementById("alwaysAiCodeAdd");
-      var liveRem=document.getElementById("alwaysAiCodeRemove");
-      var liveClear=document.getElementById("alwaysAiCodeClear");
-      if(!liveTop||!liveCode||!liveAi||!liveAdd||!liveRem)return;
-
-      var hasTop=!!String(liveTop.value||"").trim();
-
-      if(hasTop){
-        liveAi.href="https://chatgpt.com/?q="+encodeURIComponent(directAiPrompt(liveTop.value.trim()));
-        liveAi.setAttribute("aria-disabled","false");
-        liveAi.style.opacity="1";
-        liveAi.style.pointerEvents="auto";
-        liveAi.tabIndex=0;
-      }else{
-        liveAi.href="#";
-        liveAi.setAttribute("aria-disabled","true");
-        liveAi.style.opacity=".35";
-        liveAi.style.pointerEvents="none";
-        liveAi.tabIndex=-1;
-      }
-
-      /* Как в рабочем аналоге: + и − НЕ зависят от наличия кода. */
-      liveAdd.style.opacity="1";
-      liveAdd.style.pointerEvents="auto";
-      liveAdd.setAttribute("aria-disabled","false");
-      liveAdd.tabIndex=0;
-
-      liveRem.style.opacity="1";
-      liveRem.style.pointerEvents="auto";
-      liveRem.setAttribute("aria-disabled","false");
-      liveRem.tabIndex=0;
-
-      if(liveClear)liveClear.style.display="block";
-    }
-
-    if(add)add.addEventListener("click",function(e){
-      e.preventDefault();
-
-      function applyClipboard(text){
-        if(text&&String(text).trim())code.value=String(text);
-
-        if(!code.value.trim()){
-          if(st)st.textContent=currentLang==="uk"
-            ?"Буфер обміну порожній або недоступний."
-            :currentLang==="en"
-              ?"Clipboard is empty or unavailable."
-              :"Буфер обмена пуст или недоступен.";
-          return;
-        }
-
-        addFromCode();
-        setTimeout(updateDirectState,0);
-      }
-
-      function tryClipboard(){
-        var readers=[];
-        try{
-          if(navigator.clipboard&&navigator.clipboard.readText)readers.push(navigator.clipboard);
-        }catch(_e){}
-        try{
-          if(parent&&parent!==window&&parent.navigator&&parent.navigator.clipboard&&parent.navigator.clipboard.readText){
-            readers.push(parent.navigator.clipboard);
-          }
-        }catch(_e){}
-
-        var i=0;
-        function next(){
-          if(i>=readers.length){
-            applyClipboard(code.value);
-            return;
-          }
-          try{
-            Promise.resolve(readers[i++].readText())
-              .then(function(t){
-                if(String(t||"").trim())applyClipboard(t);
-                else next();
-              })
-              .catch(next);
-          }catch(_e){next();}
-        }
-        next();
-      }
-
-      tryClipboard();
-    });
-
-    if(rem)rem.addEventListener("click",function(e){
-      e.preventDefault();
-      removeCustomCurrent();
-      code.value="";
-      setTimeout(updateDirectState,0);
-    });
-
-    if(codeClear)codeClear.addEventListener("click",function(){
-      code.value="";
-      if(st)st.textContent="";
-      updateDirectState();
-      code.focus();
-    });
-
-    if(q)q.addEventListener("input",updateDirectState);
-    code.addEventListener("input",updateDirectState);
-    code.addEventListener("change",updateDirectState);
-    code.addEventListener("keyup",updateDirectState);
-    code.addEventListener("paste",function(){setTimeout(updateDirectState,0);});
-
-    document.addEventListener("input",function(e){
-      if(e.target&&(e.target.id==="verbSearch"||e.target.id==="alwaysAiCodeInput"))updateDirectState();
-    },true);
-    document.addEventListener("change",function(e){
-      if(e.target&&(e.target.id==="verbSearch"||e.target.id==="alwaysAiCodeInput"))updateDirectState();
-    },true);
-    document.addEventListener("paste",function(e){
-      if(e.target&&e.target.id==="alwaysAiCodeInput")setTimeout(updateDirectState,0);
-    },true);
-
-    window.addEventListener("focus",updateDirectState);
-    document.addEventListener("visibilitychange",function(){if(!document.hidden)updateDirectState();});
-    setInterval(updateDirectState,350);
-    updateDirectState();
-
+    var ai=document.getElementById("prepTopAI"),add=document.getElementById("prepTopAdd");
+    if(ai)ai.addEventListener("click",function(e){e.preventDefault();generatePrep();});
+    if(add)add.addEventListener("click",function(e){e.preventDefault();openReadyPrep();});
+    refreshPrepAI();
     var hb=document.getElementById("helpBtn"),hm=document.getElementById("helpMenu");if(hb&&hm)hb.addEventListener("click",function(e){e.stopPropagation();hm.classList.toggle("open");});if(hm)hm.addEventListener("click",function(e){var b=e.target.closest("button[data-help-action]");if(b)helpAction(b.dataset.helpAction);});var ch=document.getElementById("closeHint");if(ch)ch.addEventListener("click",function(){document.getElementById("hintPop").classList.remove("open");});document.addEventListener("click",function(e){if(hm&&!e.target.closest(".help-dropdown"))hm.classList.remove("open");});
   }
 
@@ -2317,93 +2293,6 @@ function listVisibleKeys(){
 }
 </style>
 
-<script id="prep-universal-prompt">
-/* The AI request is always in English, independent of the UI language. */
-window.universalPrepPrompt=function(q){
-  var term=String(q||'').trim();
-  return [
-    'Generate a COMPLETE Hebrew declension/possessive paradigm for '+JSON.stringify(term)+'. Identify its Hebrew dictionary form and accurate Russian, Ukrainian and English translations.',
-    'IMPORTANT: If a Hebrew noun has established possessive suffix forms, ALWAYS use the correctly inflected noun (e.g. יָדִי, רַגְלִי, בֵּיתִי), NOT noun + שֶׁלִּי. For prepositions use their actual pronominal suffix inflections. Only when a noun has no accepted possessive-suffix paradigm use the FULL noun + שֶׁל forms in every row; never output bare שֶׁלִּי. Do not invent forms.',
-    'Supply ALL TEN persons in this exact order: my, your masculine singular, your feminine singular, his, her, our, your masculine plural, your feminine plural, their masculine, their feminine. Include standard distinctions for singular/plural noun stems where applicable.',
-    'Every Hebrew dictionary form, inflected form and example sentence MUST have correct modern Hebrew spelling, grammar and full accurate niqqud. Provide EXACTLY 10 forms and EXACTLY 10 natural Hebrew example sentences, one per form, using that exact inflected form. Translate each Hebrew dictionary form, inflected form and example sentence independently and directly from the Hebrew original into Ukrainian (uk), Russian (ru) and English (en). Never translate via English, Russian, Ukrainian or any other intermediate language. Preserve the same meaning, person, gender, number and tense wherever expressed in Hebrew; use natural target-language grammar and spelling. Before output, verify all Hebrew forms, niqqud, spelling, grammar and all three translations against the Hebrew original; correct any errors.',
-    'Return ONLY one complete MULTILINE fenced JavaScript code block (with the javascript language tag). Required schema: TABLES["HEBREW_KEY"] = {type:"A",base:{he:"HEBREW_WITH_NIQQUD",ru:"...",uk:"...",en:"..."},forms:[{form:"VOCALIZED_HEBREW",tr:{ru:"...",uk:"...",en:"..."},examples:{he:"VOCALIZED_SENTENCE",ru:"...",uk:"...",en:"..."}}]};',
-    'HEBREW_KEY must be the unvocalized Hebrew dictionary form. forms MUST contain exactly 10 fully populated objects. Each object and each form, tr and examples field starts on a separate line. No ellipses, minification, placeholders or omitted fields. Finish all closing brackets and the final semicolon. Never stop after TABLES["..."] =. Before answering, silently check valid JavaScript syntax, 10 entries, and complete strings. If output length is constrained, keep examples short but NEVER omit rows or closing syntax.'
-  ].join(' ');
-};
-</script>
-<script id="prep-top-action-links-script">
-(function(){
-  "use strict";
-  function el(id){return document.getElementById(id);}
-
-  function promptFor(term){return window.universalPrepPrompt(term);}
-
-  function refreshAI(){
-    var inp=el("verbSearch"), a=el("prepTopAI");
-    if(!inp||!a)return;
-    var q=String(inp.value||"").trim();
-    a.href=q ? "https://chatgpt.com/?q="+encodeURIComponent(promptFor(q)) : "#";
-    a.style.pointerEvents="auto";
-    a.style.opacity="1";
-  }
-
-  async function readClipboard(){
-    var readers=[];
-    try{
-      if(navigator.clipboard&&navigator.clipboard.readText)
-        readers.push(function(){return navigator.clipboard.readText();});
-    }catch(_e){}
-    try{
-      if(parent&&parent!==window&&parent.navigator&&parent.navigator.clipboard&&parent.navigator.clipboard.readText)
-        readers.push(function(){return parent.navigator.clipboard.readText();});
-    }catch(_e){}
-    for(var i=0;i<readers.length;i++){
-      try{
-        var t=await readers[i]();
-        if(String(t||"").trim())return String(t);
-      }catch(_e){}
-    }
-    return "";
-  }
-
-  document.addEventListener("click",function(e){
-    var a=e.target&&e.target.closest?e.target.closest("#prepTopAdd"):null;
-    if(!a)return;
-    e.preventDefault();
-
-    (async function(){
-      var text=await readClipboard();
-      var code=el("alwaysAiCodeInput");
-      var original=el("alwaysAiCodeAdd");
-      var status=el("alwaysAiCodeStatus");
-
-      if(text&&code){
-        code.value=text;
-        try{code.dispatchEvent(new Event("input",{bubbles:true}));}catch(_e){}
-        try{code.dispatchEvent(new Event("change",{bubbles:true}));}catch(_e){}
-      }
-
-      if(original){
-        original.click();
-      }else if(status){
-        status.textContent="Не найден штатный обработчик +.";
-      }
-    })();
-  },true);
-
-  document.addEventListener("input",function(e){
-    if(e.target&&e.target.id==="verbSearch")refreshAI();
-  },true);
-  document.addEventListener("change",function(e){
-    if(e.target&&e.target.id==="verbSearch")refreshAI();
-  },true);
-
-  document.addEventListener("DOMContentLoaded",refreshAI);
-  setTimeout(refreshAI,0);
-  setTimeout(refreshAI,300);
-})();
-</script>
-
 <style id="requested-preps-layout-v1">
 /* Главный экран по образцу пользователя */
 html,body{height:100%!important;overflow:auto!important}
@@ -2456,10 +2345,10 @@ document.addEventListener('DOMContentLoaded',function(){
  let m=$('sortBtn');if(m){m.setAttribute('aria-label','Показать или скрыть базу склонений');m.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();menu()},true)}
  let rows=list();if(rows)rows.addEventListener('click',function(e){let del=e.target.closest('.prep-delete-btn');if(del){return} let card=e.target.closest('.prep-card');if(card){e.preventDefault();e.stopImmediatePropagation();let k=card.dataset.prepKey;if(window.TABLES&&window.TABLES[k]&&window.openPredlogDeclensionTable){document.body.classList.remove('preps-menu-open');window.openPredlogDeclensionTable(k)}else if($('verbSearch')){$('verbSearch').value=k;} }},true);
  let minus=$('prepTopRemove');if(minus)minus.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();let s=$('alwaysAiCodeStatus');if(s)s.textContent=""},true);
- let back=document.querySelector('.back-btn');if(back)back.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();if($('verbSearch'))$('verbSearch').value=''},true);
+ let back=document.querySelector('.back-btn');if(back)back.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();if($('verbSearch')){$('verbSearch').value='';$('verbSearch').dispatchEvent(new Event('input',{bubbles:true}))}},true);
  let q=$('verbSearch');if(q){q.addEventListener('input',function(){document.body.classList.remove('preps-menu-open')});}
  // Для открытия записи, уже находящейся в базе, достаточно выбора из меню.
- // Новое склонение импортируется штатной кнопкой + из скопированного кода TABLES.
+ // AI автоматически создаёт и сохраняет полный комплект.
 });
 })();
 </script>
@@ -2552,47 +2441,6 @@ document.addEventListener('DOMContentLoaded',function(){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
-<script id="preps-ai-click-repair-v2">
-(function(){
-  "use strict";
-  function prompt(q){
-    if(typeof window.universalPrepPrompt === "function") return window.universalPrepPrompt(q);
-    return "Generate a complete Hebrew inflection table for: " + JSON.stringify(q) + ". Return only valid JavaScript TABLES code with exactly 10 inflected forms and 10 natural Hebrew examples, one per form, with correct Hebrew spelling, grammar and full niqqud. Translate each dictionary form, inflected form and example directly and independently from Hebrew into Ukrainian (uk), Russian (ru) and English (en), never via an intermediate language. Verify all Hebrew forms and translations before output.";
-  }
-  function getTerm(){
-    var ids=["verbSearch","manualHebrewInput","manualFormRuInput"];
-    for(var i=0;i<ids.length;i++){
-      var node=document.getElementById(ids[i]);
-      if(node && String(node.value||"").trim()) return String(node.value).trim();
-    }
-    return "";
-  }
-  function update(){
-    var q=getTerm();
-    ["prepTopAI","alwaysAiCodeAI"].forEach(function(id){
-      var a=document.getElementById(id);if(!a)return;
-      a.href=q ? "https://chatgpt.com/?q="+encodeURIComponent(prompt(q)) : "#";
-      a.removeAttribute("aria-disabled");
-      a.style.pointerEvents="auto";
-      a.style.opacity="1";
-    });
-  }
-  document.addEventListener("click",function(e){
-    var a=e.target && e.target.closest && e.target.closest("#prepTopAI, #alwaysAiCodeAI");
-    if(!a)return;
-    e.preventDefault();e.stopImmediatePropagation();
-    var q=getTerm();
-    if(!q){alert("Введите слово или выражение в поле поиска.");return;}
-    var url="https://chatgpt.com/?q="+encodeURIComponent(prompt(q));
-    var win=window.open(url,"_blank");
-    if(!win) window.location.href=url;
-  },true);
-  document.addEventListener("input",update,true);
-  document.addEventListener("change",update,true);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",update);
-  else update();
-})();
-</script>
 <style id="examples-repair">
 body.examples-workflow #prepTopActionLinks,
 body.examples-workflow #alwaysAiCodeActions,
@@ -2621,5 +2469,12 @@ body.examples-workflow #prepsHeading{color:#000!important}
   line-height:1.2!important;
 }
 #alwaysAiCodeStatus{width:min(100%,365px);margin-inline:auto!important;color:#b00000!important}
+</style>
+<style id="preps-auto-ai-indicator">
+#prepTopAdd.prep-ai-waiting{font-size:0!important;cursor:wait!important}
+#prepTopAdd.prep-ai-waiting::after{content:"";display:block;width:25px;height:25px;border:3px solid #111;border-right-color:transparent;border-radius:50%;animation:prep-ai-spin .8s linear infinite}
+#prepTopAdd.prep-ai-ready{background:#d9f6d6!important;border-color:#27853a!important;color:#166b26!important}
+@keyframes prep-ai-spin{to{transform:rotate(360deg)}}
+#prepTopAI[aria-disabled="true"]{cursor:wait!important}
 </style>
 </body></html>

@@ -1568,6 +1568,7 @@ body.search-input-active #verbsPanel:not(.prep-table-open) > .verbs-list{display
   var STORAGE_LANG="alPredlogyLangV4";
   var currentLang="ru";
   var currentKey=null;
+  var examplesMode=false;
   var deletedKeys={}; /* оставлено только для совместимости со старой версией */
   var listHiddenKeys={};
   var builtins={};
@@ -1590,8 +1591,16 @@ body.search-input-active #verbsPanel:not(.prep-table-open) > .verbs-list{display
     if(!window.fetch)return Promise.resolve();
     return fetch(CLOUD_DB_URL+"/"+CLOUD_PREPS_PATH+".json").then(function(r){return r.ok?r.json():null;}).then(function(all){
       if(!all||typeof all!=="object")return;
-      Object.keys(all).forEach(function(id){var rec=all[id],key=rec&&rec.key,data=rec&&rec.data;if(key&&validTable(data)&&!deletedKeys[key]&&!TABLES[key])TABLES[key]=data;});
+      var selectedUpdated=false;
+      Object.keys(all).forEach(function(id){
+        var rec=all[id],key=rec&&rec.key,data=rec&&rec.data;
+        if(key&&validTable(data)&&!deletedKeys[key]&&(!TABLES[key]||(!completeTable(TABLES[key])&&completeTable(data)))){
+          TABLES[key]=data;
+          if(key===currentKey)selectedUpdated=true;
+        }
+      });
       saveCustom();renderList();
+      if(selectedUpdated&&!document.body.classList.contains("preps-menu-open"))openTable(currentKey);
     }).catch(function(){});
   }
 
@@ -1659,7 +1668,15 @@ function listVisibleKeys(){
       localStorage.setItem(STORAGE_LIST_HIDDEN,JSON.stringify(listHiddenKeys));
     }catch(_){}
   }
-  function validTable(d){return !!(d&&d.type==="A"&&d.base&&typeof d.base.he==="string"&&Array.isArray(d.forms)&&d.forms.every(function(f){return f&&typeof f.form==="string"&&f.tr&&typeof f.tr==="object";}));}
+  function validTable(d){return !!(d&&["A","N","P"].includes(d.type)&&d.base&&typeof d.base.he==="string"&&Array.isArray(d.forms)&&d.forms.every(function(f){return f&&typeof f.form==="string"&&f.tr&&typeof f.tr==="object";}));}
+  function hasTexts(value,languages){
+    return !!value&&languages.every(function(l){return typeof value[l]==="string"&&value[l].trim();});
+  }
+  function completeTable(d){
+    return validTable(d)&&hasTexts(d.base,["he","ru","uk","en"])&&d.forms.length===10&&d.forms.every(function(f){
+      return f.form.trim()&&hasTexts(f.tr,["ru","uk","en"])&&hasTexts(f.examples,["he","ru","uk","en"]);
+    });
+  }
 
   function ensureAuxUI(){
     var toolbar=document.querySelector(".toolbar"),langs=toolbar&&toolbar.querySelector(".langs");
@@ -1670,11 +1687,13 @@ function listVisibleKeys(){
     if(!login){login=document.createElement("button");login.type="button";login.id="patch43LoginBtn";login.className="top-auth-btn top-login-btn";}else{login.classList.add("top-login-btn");}
     if(topActions&&login.parentNode!==topActions)topActions.appendChild(login);
     var wrap=document.getElementById("verbSearchWrap");
+    var status=document.getElementById("alwaysAiCodeStatus");
+    if(wrap&&status)wrap.insertAdjacentElement("afterend",status);
   }
 
   function renderHomeGuide(){}
   function showHome(){
-    currentKey=null;var panel=document.getElementById("verbsPanel");
+    currentKey=null;examplesMode=false;document.body.classList.remove("examples-workflow","preps-menu-open","examples-db-open");updateSectionHeadings();renderExamples();var panel=document.getElementById("verbsPanel");
     if(panel){panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode","manual-open");panel.scrollTop=0;}
     document.body.classList.remove("search-input-active");document.body.classList.add("home-guide-open");
     var screen=document.getElementById("conjScreen");if(screen)screen.innerHTML="";
@@ -1693,7 +1712,7 @@ function listVisibleKeys(){
     var help=document.getElementById("helpBtn");if(help){help.title=d.help;help.setAttribute("aria-label",d.help);}
     var hm=document.getElementById("helpMenu");if(hm){var b=hm.querySelectorAll("button[data-help-action]");if(b[0])b[0].textContent=d.guide;if(b[1])b[1].textContent=d.links;if(b[2])b[2].textContent=d.share;}
     document.querySelectorAll(".prep-delete-btn").forEach(function(b){b.title=d.del;b.setAttribute("aria-label",d.del);});
-    updateListLanguage();updateTableLanguage();renderHomeGuide();
+    updateListLanguage();updateTableLanguage();renderExamples();updateSectionHeadings();renderHomeGuide();
   }
   function setLanguage(l){if(!UI[l])return;var panel=document.getElementById("verbsPanel"),pos=panel?panel.scrollTop:0;currentLang=l;applyLanguage();if(panel)panel.scrollTop=pos;try{localStorage.setItem(STORAGE_LANG,l);}catch(_){}}
 
@@ -1704,9 +1723,78 @@ function listVisibleKeys(){
   }
   function updateListLanguage(){document.querySelectorAll(".prep-card[data-prep-key]").forEach(function(card){var d=TABLES[card.dataset.prepKey],tr=card.querySelector(".translation");if(d&&tr)tr.textContent=textBase(d,currentLang);});}
 
-  function openTable(key){document.body.classList.remove("home-guide-open");var d=TABLES[key];if(!d||deletedKeys[key])return;currentKey=key;var screen=document.getElementById("conjScreen"),panel=document.getElementById("verbsPanel");if(!screen||!panel)return;var html='<div class="prep-page" data-key="'+esc(key)+'"><div class="prep-topline"></div><div class="prep-hebrew prep-base">'+esc(d.base.he)+'</div><div class="prep-section"></div>';(d.forms||[]).forEach(function(f,i){html+='<div class="prep-label" data-form-index="'+i+'"></div><div class="prep-hebrew" data-form-index="'+i+'">'+esc(f.form)+'</div>';});html+='</div>';screen.className="prep-screen";screen.innerHTML=html;panel.classList.remove("ai-mode","table-open","examples-open");panel.classList.add("prep-table-open");hideSearchResults();hideAI();updateTableLanguage();panel.scrollTop=0;window.openPredlogDeclensionTable=openTable;}
+  function openTable(key){
+    var d=TABLES[key];
+    if(!d||deletedKeys[key])return;
+    currentKey=key;
+    document.body.classList.remove("home-guide-open","preps-menu-open","examples-db-open");
+    var screen=document.getElementById("conjScreen"),panel=document.getElementById("verbsPanel");
+    if(!screen||!panel)return;
+    var html='<div class="prep-page" data-key="'+esc(key)+'"><div class="prep-topline"></div><div class="prep-hebrew prep-base" lang="he" dir="rtl">'+esc(d.base.he)+'</div><div class="prep-section"></div>';
+    (d.forms||[]).forEach(function(f,i){
+      html+='<div class="prep-label" data-form-index="'+i+'"></div><div class="prep-hebrew" lang="he" dir="rtl" data-form-index="'+i+'">'+esc(f.form)+'</div>';
+    });
+    screen.className="prep-screen";
+    screen.innerHTML=html+'</div>';
+    panel.classList.remove("ai-mode","table-open","examples-open");
+    panel.classList.add("prep-table-open");
+    hideSearchResults();hideAI();updateTableLanguage();renderExamples();updateSectionHeadings();panel.scrollTop=0;
+  }
+  function renderExamples(){
+    var box=document.getElementById("examplesScreen");
+    if(!box)return;
+    var d=currentKey&&TABLES[currentKey];
+    if(!d){box.innerHTML="";return;}
+    var examples=d.forms.map(function(f){return f.examples;}).filter(function(example){return example&&example.he;});
+    var html=examples.map(function(x){
+      return '<div class="example-card"><div class="example-translation">'+esc(x[currentLang]||"")+'</div><div class="example-hebrew" lang="he" dir="rtl">'+esc(x.he)+'</div></div>';
+    }).join("");
+    if(!completeTable(d)){
+      var messages={ru:"Для полного комплекта получите код в разделе склонения.",uk:"Для повного комплекту отримайте код у розділі відмінювання.",en:"Get the complete set in Declension."};
+      html+='<div class="example-status">'+esc(messages[currentLang])+'</div>';
+    }
+    box.innerHTML=html;
+  }
+  function updateSectionHeadings(){
+    var declension=document.getElementById("prepsHeading"),examples=document.getElementById("prepsExamplesHeading");
+    if(!declension||!examples)return;
+    [declension,examples].forEach(function(el){
+      el.textContent=el.getAttribute("data-"+currentLang)||el.dataset.ru;
+      var active=el===examples?examplesMode:!examplesMode;
+      el.classList.toggle("active",active);
+      el.setAttribute("aria-pressed",String(active));
+    });
+    declension.setAttribute("aria-expanded",String(!examplesMode&&document.body.classList.contains("preps-menu-open")));
+    document.getElementById("sortBtn")?.setAttribute("aria-expanded",String(document.body.classList.contains("preps-menu-open")));
+  }
+  function setSection(showExamples){
+    examplesMode=showExamples;
+    document.body.classList.toggle("examples-workflow",showExamples);
+    document.body.classList.remove("preps-menu-open","examples-db-open","home-guide-open");
+    if(currentKey&&TABLES[currentKey])openTable(currentKey);
+    else if(!document.getElementById("verbSearch").value.trim())togglePrepMenu(true);
+    updateSectionHeadings();
+  }
+  function togglePrepMenu(force){
+    var opening=typeof force==="boolean"?force:!document.body.classList.contains("preps-menu-open");
+    document.body.classList.toggle("preps-menu-open",opening);
+    if(opening){
+      document.body.classList.remove("home-guide-open","search-input-active");
+      hideSearchResults();
+    }
+    updateSectionHeadings();
+  }
+  window.setPrepSection=setSection;
+  window.togglePrepMenu=togglePrepMenu;
   function updateTableLanguage(){if(!currentKey)return;var d=TABLES[currentKey],page=document.querySelector("#conjScreen .prep-page[data-key]");if(!d||!page)return;var top=page.querySelector(".prep-topline"),sec=page.querySelector(".prep-section");if(top)top.textContent=textBase(d,currentLang);if(sec)sec.textContent=UI[currentLang].section;page.querySelectorAll(".prep-label[data-form-index]").forEach(function(e){var f=d.forms[Number(e.dataset.formIndex)];e.textContent=textForm(f,currentLang);});}
-  function closeTable(){var p=document.getElementById("verbsPanel");if(p){p.classList.remove("prep-table-open","table-open","examples-open");p.scrollTop=0;}currentKey=null;}
+  function closeTable(){
+    var p=document.getElementById("verbsPanel");
+    if(p){p.classList.remove("prep-table-open","table-open","examples-open");p.scrollTop=0;}
+    currentKey=null;
+    document.getElementById("conjScreen").innerHTML="";
+    renderExamples();
+  }
+  window.closePrepTable=closeTable;
   window.openPredlogDeclensionTable=openTable;
 
   function hidePrepOnlyFromList(key){
@@ -1763,10 +1851,10 @@ function listVisibleKeys(){
   function hideAI(){var p=document.getElementById("verbsPanel");if(p)p.classList.remove("ai-mode");}
   function aiPrompt(q){return window.universalPrepPrompt(q);}
 
-  function handleSearch(){var q=document.getElementById("verbSearch"),v=q?q.value.trim():"";var clear=document.getElementById("clearVerbSearch");if(clear)clear.style.setProperty("display",(document.activeElement===q||v)?"block":"none","important");if(q&&document.activeElement===q)document.body.classList.add("search-input-active");var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel){panel.classList.remove("prep-table-open","table-open","examples-open");}if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;if(!v){hideSearchResults();hideAI();return;}document.body.classList.remove("home-guide-open");var deleted=findDeletedExact(v);if(deleted){hideAI();renderDeletedRestore(deleted);return;}var exact=findExact(v);if(exact){hideAI();hideSearchResults();openTable(exact);return;}var partial=findPartial(v);renderSearch(partial);if(partial.length)hideAI();else showAI(v);}
+  function handleSearch(){var q=document.getElementById("verbSearch"),v=q?q.value.trim():"";var clear=document.getElementById("clearVerbSearch");if(clear)clear.style.setProperty("display",(document.activeElement===q||v)?"block":"none","important");if(q&&document.activeElement===q)document.body.classList.add("search-input-active");var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel){panel.classList.remove("prep-table-open","table-open","examples-open");}if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();if(!v){hideSearchResults();hideAI();return;}document.body.classList.remove("home-guide-open");var deleted=findDeletedExact(v);if(deleted){hideAI();renderDeletedRestore(deleted);return;}var exact=findExact(v);if(exact){hideAI();hideSearchResults();openTable(exact);return;}var partial=findPartial(v);renderSearch(partial);if(partial.length)hideAI();else showAI(v);}
 
-  function extractTableBlock(raw){var text=String(raw||""),re=/TABLES\s*\[\s*([\"'])(.*?)\1\s*\]\s*=\s*/g,m=re.exec(text);if(!m)return null;var key=m[2],start=re.lastIndex;while(/\s/.test(text[start]||""))start++;if(text[start]!=="{")return null;var depth=0,quote=null,escp=false,end=-1;for(var i=start;i<text.length;i++){var ch=text[i];if(quote){if(escp){escp=false;continue;}if(ch==="\\"){escp=true;continue;}if(ch===quote)quote=null;continue;}if(ch==='\"'||ch==="'"||ch==='`'){quote=ch;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}if(end<0)return null;var objText=text.slice(start,end),obj;try{obj=Function('"use strict";return ('+objText+');')();}catch(_){return null;}if(!validTable(obj))return null;return {key:key,data:obj};}
-  function addFromCode(){var inp=document.getElementById("alwaysAiCodeInput"),st=document.getElementById("alwaysAiCodeStatus"),r=extractTableBlock(inp&&inp.value);if(!r){if(st)st.textContent=UI[currentLang].badCode;return;}TABLES[r.key]=r.data;delete deletedKeys[r.key];delete listHiddenKeys[r.key];saveCustom();renderList();cloudSavePrep(r.key,r.data);try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}if(inp)inp.value="";if(st)st.textContent=UI[currentLang].added;openTable(r.key);}
+  function extractTableBlock(raw){var text=String(raw||""),re=/TABLES\s*\[\s*([\"'])(.*?)\1\s*\]\s*=\s*/g,m=re.exec(text);if(!m)return null;var key=m[2],start=re.lastIndex;while(/\s/.test(text[start]||""))start++;if(text[start]!=="{")return null;var depth=0,quote=null,escp=false,end=-1;for(var i=start;i<text.length;i++){var ch=text[i];if(quote){if(escp){escp=false;continue;}if(ch==="\\"){escp=true;continue;}if(ch===quote)quote=null;continue;}if(ch==='\"'||ch==="'"||ch==='`'){quote=ch;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}if(end<0)return null;var objText=text.slice(start,end),obj;try{obj=Function('"use strict";return ('+objText+');')();}catch(_){return null;}if(!completeTable(obj))return null;obj.type="A";return {key:key,data:obj};}
+  function addFromCode(){var inp=document.getElementById("alwaysAiCodeInput"),st=document.getElementById("alwaysAiCodeStatus"),r=extractTableBlock(inp&&inp.value);if(!r){if(st)st.textContent={ru:"Нужен полный код: 10 форм и 10 примеров с переводами RU/UK/EN.",uk:"Потрібен повний код: 10 форм і 10 прикладів із перекладами RU/UK/EN.",en:"Full code required: 10 forms and 10 examples with RU/UK/EN translations."}[currentLang];return;}TABLES[r.key]=r.data;delete deletedKeys[r.key];delete listHiddenKeys[r.key];saveCustom();renderList();cloudSavePrep(r.key,r.data);try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}if(inp)inp.value="";if(st)st.textContent="";openTable(r.key);}
   function removeCustomCurrent(){var q=document.getElementById("verbSearch"),st=document.getElementById("alwaysAiCodeStatus"),v=q?q.value.trim():"";if(!v){if(st)st.textContent="";return false;}var key=findExact(v);if(!key||builtins[key]){if(st)st.textContent=currentLang==="uk"?"Немає користувацького результату для видалення.":currentLang==="en"?"No user-added result to delete.":"Нет пользовательского результата для удаления.";return false;}delete TABLES[key];delete listHiddenKeys[key];deletedKeys[key]=true;saveCustom();cloudDeletePrep(key);renderList();if(currentKey===key)closeTable();if(st)st.textContent=UI[currentLang].removed;try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}return true;}
   function directAiPrompt(q){return aiPrompt(q);}
 
@@ -1780,7 +1868,7 @@ function listVisibleKeys(){
     var list=document.querySelector(".verbs-list");if(list)list.addEventListener("click",function(e){var del=e.target.closest(".prep-delete-btn");if(del){e.preventDefault();e.stopPropagation();removeKey(del.dataset.prepKey);return;}var card=e.target.closest(".prep-card");if(card){e.preventDefault();openTable(card.dataset.prepKey);}});
     var back=document.querySelector(".back-btn");if(back)back.addEventListener("click",function(e){if(document.getElementById("verbsPanel").classList.contains("prep-table-open")){e.preventDefault();closeTable();}});
     var q=document.getElementById("verbSearch");if(q){q.addEventListener("focus",function(){if(document.body.classList.contains("home-guide-open"))enterApp();document.body.classList.add("search-input-active");var c=document.getElementById("clearVerbSearch");if(c)c.style.setProperty("display","block","important");});q.addEventListener("blur",function(){var c=document.getElementById("clearVerbSearch");if(c&&!q.value.trim())c.style.setProperty("display","none","important");});q.addEventListener("input",handleSearch);q.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var k=findExact(q.value);if(k)openTable(k);else handleSearch();}});}
-    var clear=document.getElementById("clearVerbSearch");if(clear)clear.addEventListener("click",function(){if(q){q.value="";q.focus();}var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel)panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode");if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;hideSearchResults();hideAI();document.body.classList.add("search-input-active");clear.style.setProperty("display","block","important");});
+    var clear=document.getElementById("clearVerbSearch");if(clear)clear.addEventListener("click",function(){if(q){q.value="";q.focus();}var panel=document.getElementById("verbsPanel"),screen=document.getElementById("conjScreen"),exscreen=document.getElementById("examplesScreen");if(panel)panel.classList.remove("prep-table-open","table-open","examples-open","ai-mode");if(screen)screen.innerHTML="";if(exscreen)exscreen.innerHTML="";currentKey=null;document.body.classList.remove("preps-menu-open","examples-db-open");updateSectionHeadings();hideSearchResults();hideAI();document.body.classList.add("search-input-active");clear.style.setProperty("display","block","important");});
     var res=document.getElementById("verbSearchResults");if(res)res.addEventListener("click",function(e){var r=e.target.closest(".prep-restore-btn[data-prep-key]");if(r){e.preventDefault();restoreKey(r.dataset.prepKey);return;}var b=e.target.closest(".prep-result[data-prep-key]");if(b)openTable(b.dataset.prepKey);});
     var code=document.getElementById("alwaysAiCodeInput"),add=document.getElementById("alwaysAiCodeAdd"),rem=document.getElementById("alwaysAiCodeRemove"),aiBtn=document.getElementById("alwaysAiCodeAI"),codeClear=document.getElementById("alwaysAiCodeClear"),st=document.getElementById("alwaysAiCodeStatus");
 
@@ -1920,6 +2008,8 @@ function listVisibleKeys(){
       var copy=clone(data);
       if(!copy.type)copy.type="A";
       if(!validTable(copy))return false;
+      if(completeTable(TABLES[key])&&!completeTable(copy))return true;
+      copy.type="A";
       TABLES[key]=copy;
       delete deletedKeys[key];
       delete listHiddenKeys[key];
@@ -1929,6 +2019,7 @@ function listVisibleKeys(){
         setTimeout(function(){window.markLatestAddedPrepWord(key);},0);
       }
       cloudSavePrep(key,copy);
+      if(currentKey===key)openTable(key);
       try{if(parent&&parent!==window&&typeof parent.renderSavedDropdown==="function")parent.renderSavedDropdown();}catch(_e){}
       return true;
     }catch(_e){return false;}
@@ -1950,7 +2041,7 @@ function listVisibleKeys(){
     return String(text || "")
       .replace(/<[^>]*>/g, " ")
       .replace(/\s*\([^)]*\)\s*/g, " ")
-      .replace(/[^\u0590-\u05FF\s׳״־-]/g, " ")
+      .replace(/[^\u0590-\u05FF\s.,!?;:…-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -2001,17 +2092,22 @@ function listVisibleKeys(){
     audio.preload = "auto";
     activeAudio = audio;
 
-    audio.addEventListener("error", function(){
+    function useBrowserVoice(){
+      if(activeAudio !== audio) return;
+      activeAudio = null;
+      audio.pause();
       speakWithBrowser(clean);
-    }, {once:true});
+    }
+
+    audio.addEventListener("error", useBrowserVoice, {once:true});
 
     try{
-      var p = audio.play();
-      if(p && typeof p.catch === "function"){
-        p.catch(function(){ speakWithBrowser(clean); });
+      var playback = audio.play();
+      if(playback && typeof playback.catch === "function"){
+        playback.catch(useBrowserVoice);
       }
     }catch(e){
-      speakWithBrowser(clean);
+      useBrowserVoice();
     }
   }
 
@@ -2024,14 +2120,14 @@ function listVisibleKeys(){
     };
   }
 
-  /* Один делегированный обработчик — работает и для динамически открываемых TABLES. */
-  document.addEventListener("click", function(e){
-    var he = e.target.closest("#conjScreen .prep-hebrew");
+  /* Озвучка форм и предложений, включая динамически добавленные примеры. */
+  window.addEventListener("click", function(e){
+    var he = e.target.closest?.("#conjScreen .prep-hebrew, #examplesScreen .example-hebrew");
     if(!he) return;
     e.preventDefault();
     e.stopPropagation();
     speakHebrewWord(he.textContent || "");
-  });
+  }, true);
 
   document.addEventListener("keydown", function(e){
     if(e.key === "Escape") stopCurrentAudio();
@@ -2076,6 +2172,7 @@ function listVisibleKeys(){
     var q=document.getElementById("verbSearch");
     if(!q)return false;
     q.value=String(term||"");
+    if(typeof window.setPrepSection==="function")window.setPrepSection(false);
 
     /* Use the declension iframe's own search/openTable path. */
     try{
@@ -2228,9 +2325,9 @@ window.universalPrepPrompt=function(q){
     'Generate a COMPLETE Hebrew declension/possessive paradigm for '+JSON.stringify(term)+'. Identify its Hebrew dictionary form and accurate Russian, Ukrainian and English translations.',
     'IMPORTANT: If a Hebrew noun has established possessive suffix forms, ALWAYS use the correctly inflected noun (e.g. יָדִי, רַגְלִי, בֵּיתִי), NOT noun + שֶׁלִּי. For prepositions use their actual pronominal suffix inflections. Only when a noun has no accepted possessive-suffix paradigm use the FULL noun + שֶׁל forms in every row; never output bare שֶׁלִּי. Do not invent forms.',
     'Supply ALL TEN persons in this exact order: my, your masculine singular, your feminine singular, his, her, our, your masculine plural, your feminine plural, their masculine, their feminine. Include standard distinctions for singular/plural noun stems where applicable.',
-    'Every Hebrew word and example must have accurate niqqud. Every row needs Russian, Ukrainian and English translations and a natural fully vocalized Hebrew example with Russian translation.',
-    'OUTPUT ONLY ONE COMPLETE executable JavaScript assignment, no Markdown, no explanation, no introductory or trailing text. Required schema: TABLES["HEBREW_KEY"] = {type:"A",base:{he:"HEBREW_WITH_NIQQUD",ru:"...",uk:"...",en:"..."},forms:[{form:"VOCALIZED_HEBREW",tr:{ru:"...",uk:"...",en:"..."},examples:{he:"VOCALIZED_SENTENCE",ru:"..."}}]};',
-    'HEBREW_KEY must be the unvocalized Hebrew dictionary form. forms MUST contain exactly 10 fully populated objects (not a sample). Finish all closing brackets and the final semicolon. Never stop after TABLES["..."] =. Before answering, silently check valid JavaScript syntax, 10 entries, and complete strings. If output length is constrained, keep examples short but NEVER omit rows or closing syntax.'
+    'Every Hebrew dictionary form, inflected form and example sentence MUST have correct modern Hebrew spelling, grammar and full accurate niqqud. Provide EXACTLY 10 forms and EXACTLY 10 natural Hebrew example sentences, one per form, using that exact inflected form. Translate each Hebrew dictionary form, inflected form and example sentence independently and directly from the Hebrew original into Ukrainian (uk), Russian (ru) and English (en). Never translate via English, Russian, Ukrainian or any other intermediate language. Preserve the same meaning, person, gender, number and tense wherever expressed in Hebrew; use natural target-language grammar and spelling. Before output, verify all Hebrew forms, niqqud, spelling, grammar and all three translations against the Hebrew original; correct any errors.',
+    'Return ONLY one complete MULTILINE fenced JavaScript code block (with the javascript language tag). Required schema: TABLES["HEBREW_KEY"] = {type:"A",base:{he:"HEBREW_WITH_NIQQUD",ru:"...",uk:"...",en:"..."},forms:[{form:"VOCALIZED_HEBREW",tr:{ru:"...",uk:"...",en:"..."},examples:{he:"VOCALIZED_SENTENCE",ru:"...",uk:"...",en:"..."}}]};',
+    'HEBREW_KEY must be the unvocalized Hebrew dictionary form. forms MUST contain exactly 10 fully populated objects. Each object and each form, tr and examples field starts on a separate line. No ellipses, minification, placeholders or omitted fields. Finish all closing brackets and the final semicolon. Never stop after TABLES["..."] =. Before answering, silently check valid JavaScript syntax, 10 entries, and complete strings. If output length is constrained, keep examples short but NEVER omit rows or closing syntax.'
   ].join(' ');
 };
 </script>
@@ -2294,14 +2391,6 @@ window.universalPrepPrompt=function(q){
     })();
   },true);
 
-  document.addEventListener("click",function(e){
-    var a=e.target&&e.target.closest?e.target.closest("#prepTopRemove"):null;
-    if(!a)return;
-    e.preventDefault();
-    var original=el("alwaysAiCodeRemove");
-    if(original)original.click();
-  },true);
-
   document.addEventListener("input",function(e){
     if(e.target&&e.target.id==="verbSearch")refreshAI();
   },true);
@@ -2358,15 +2447,15 @@ function list(){return document.querySelector('#verbsPanel > .verbs-list')}
 function norm(s){return String(s||'').normalize('NFD').replace(/[\u0591-\u05c7]/g,'').toLowerCase().trim()}
 function keys(){return Object.keys(window.TABLES||{})}
 function findKey(v){return keys().find(k=>{let d=window.TABLES[k];return norm(k)===norm(v)||d&&d.base&&Object.values(d.base).some(t=>norm(t)===norm(v))})}
-function closeView(){document.body.classList.remove('preps-menu-open');let p=$('verbsPanel');if(p)p.classList.remove('prep-table-open','table-open','examples-open');if($('conjScreen'))$('conjScreen').innerHTML='';}
-function menu(){let b=document.body;let opening=!b.classList.contains('preps-menu-open');if(opening){let p=$('verbsPanel');if(p)p.classList.remove('prep-table-open','table-open','examples-open');b.classList.remove('home-guide-open','search-input-active');}b.classList.toggle('preps-menu-open',opening);}
+function closeView(){document.body.classList.remove('preps-menu-open','examples-db-open');window.closePrepTable();}
+function menu(){window.togglePrepMenu();}
 function hideItem(k){ /* Удаление обрабатывается основным контроллером базы. */ }
 document.addEventListener('DOMContentLoaded',function(){
  let title=$('appTitle');if(title){title.textContent='Склонение предлогов ...';title.insertAdjacentHTML('beforeend','<span class="preps-subtitle">📝 Примеры</span>')}
  let footer=Array.from(document.querySelectorAll('#verbsPanel>div')).find(e=>e.textContent.includes('© Vladimir Musin'));if(footer)footer.id='prepsFooter';
  let m=$('sortBtn');if(m){m.setAttribute('aria-label','Показать или скрыть базу склонений');m.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();menu()},true)}
  let rows=list();if(rows)rows.addEventListener('click',function(e){let del=e.target.closest('.prep-delete-btn');if(del){return} let card=e.target.closest('.prep-card');if(card){e.preventDefault();e.stopImmediatePropagation();let k=card.dataset.prepKey;if(window.TABLES&&window.TABLES[k]&&window.openPredlogDeclensionTable){document.body.classList.remove('preps-menu-open');window.openPredlogDeclensionTable(k)}else if($('verbSearch')){$('verbSearch').value=k;} }},true);
- let minus=$('prepTopRemove');if(minus)minus.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();let s=$('alwaysAiCodeStatus');if(s)s.textContent='Склонение убрано со страницы. В базе сохранено.'},true);
+ let minus=$('prepTopRemove');if(minus)minus.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();let s=$('alwaysAiCodeStatus');if(s)s.textContent=""},true);
  let back=document.querySelector('.back-btn');if(back)back.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();closeView();if($('verbSearch'))$('verbSearch').value=''},true);
  let q=$('verbSearch');if(q){q.addEventListener('input',function(){document.body.classList.remove('preps-menu-open')});}
  // Для открытия записи, уже находящейся в базе, достаточно выбора из меню.
@@ -2452,29 +2541,15 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script id="preps-reference-header-controller">
 (function(){
-function init(){
- const title=document.getElementById('prepsHeading'),examples=document.getElementById('prepsExamplesHeading');
- const legacy=document.getElementById('appTitle');
- if(!title||!examples)return;
- function sync(){
-  const lang=document.documentElement.lang||'ru';
-  for(const el of [title,examples])el.textContent=el.getAttribute('data-'+lang)||el.dataset.ru;
-  const active=document.body.classList.contains('preps-menu-open');
-  title.classList.toggle('active',active);title.setAttribute('aria-expanded',String(active));
- }
- function activate(e){if(e)e.preventDefault();legacy?.click();setTimeout(sync,0)}
- title.addEventListener('click',activate);
- title.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){activate(e)}});
- // Keep Examples a distinct, visible heading; don't change its separate workflow here.
- examples.addEventListener('click',()=>{document.getElementById('examplesBtn')?.click()});
- examples.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();examples.click()}});
- document.querySelectorAll('.pred-lang-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(sync,0)));
- document.getElementById('sortBtn')?.addEventListener('click',()=>setTimeout(sync,0));
- document.querySelector('.reference-controls .back-btn')?.addEventListener('click',()=>setTimeout(sync,0));
- const observer=new MutationObserver(sync);observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- sync();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  function init(){
+    [['prepsHeading',false],['prepsExamplesHeading',true]].forEach(function(pair){
+      var title=document.getElementById(pair[0]);
+      function activate(e){e.preventDefault();window.setPrepSection(pair[1]);}
+      title.addEventListener('click',activate);
+      title.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')activate(e);});
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
 <script id="preps-ai-click-repair-v2">
@@ -2482,7 +2557,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   "use strict";
   function prompt(q){
     if(typeof window.universalPrepPrompt === "function") return window.universalPrepPrompt(q);
-    return "Generate a complete Hebrew inflection table for: " + JSON.stringify(q) + ". Return only valid JavaScript TABLES code with full niqqud, Russian, Ukrainian and English translations, and Hebrew examples.";
+    return "Generate a complete Hebrew inflection table for: " + JSON.stringify(q) + ". Return only valid JavaScript TABLES code with exactly 10 inflected forms and 10 natural Hebrew examples, one per form, with correct Hebrew spelling, grammar and full niqqud. Translate each dictionary form, inflected form and example directly and independently from Hebrew into Ukrainian (uk), Russian (ru) and English (en), never via an intermediate language. Verify all Hebrew forms and translations before output.";
   }
   function getTerm(){
     var ids=["verbSearch","manualHebrewInput","manualFormRuInput"];
@@ -2519,52 +2594,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <style id="examples-repair">
+body.examples-workflow #prepTopActionLinks,
+body.examples-workflow #alwaysAiCodeActions,
+body.examples-workflow #alwaysAiCodeStatus{display:none!important}
 body.examples-workflow #verbsPanel #conjScreen{display:none!important}
-body.examples-workflow #verbsPanel #examplesScreen{display:block!important;width:min(100%,390px);margin:10px auto;padding:0}
-body.examples-workflow #verbsPanel>.verbs-list{display:none!important}
-body.examples-workflow.examples-db-open #verbsPanel>.verbs-list{display:block!important}
-body.examples-workflow.examples-db-open #verbsPanel #examplesScreen{display:none!important}
+body.examples-workflow #verbsPanel.prep-table-open #examplesScreen{display:block!important;width:min(100%,390px);margin:10px auto;padding:0}
+body.preps-menu-open #verbsPanel.prep-table-open #conjScreen,
+body.examples-workflow.preps-menu-open #verbsPanel.prep-table-open #examplesScreen{display:none!important}
+body.preps-menu-open #verbsPanel>.verbs-list{display:block!important}
 body.examples-workflow #prepsExamplesHeading{color:#0869cf!important}
 body.examples-workflow #prepsHeading{color:#000!important}
 #examplesScreen .example-card{margin:0 0 7px;border:1px solid #ddd;border-radius:5px;overflow:hidden;text-align:center}
 #examplesScreen .example-translation{display:block;background:#d9d9d9;padding:5px;font-size:16px}
 #examplesScreen .example-hebrew{display:block;padding:8px;direction:rtl;font-size:30px;cursor:pointer}
 #examplesScreen .example-status{text-align:center;padding:14px 6px;font-size:15px}
+#conjScreen .prep-hebrew,#examplesScreen .example-hebrew{
+  font-family:var(--site-hebrew-font)!important;
+  font-size:var(--site-hebrew-size)!important;
+  font-weight:900!important;
+  line-height:1.08!important;
+}
+#conjScreen .prep-label,#conjScreen .prep-topline,#examplesScreen .example-translation{
+  font-family:var(--site-ui-font)!important;
+  font-size:var(--site-translation-size)!important;
+  font-weight:700!important;
+  line-height:1.2!important;
+}
+#alwaysAiCodeStatus{width:min(100%,365px);margin-inline:auto!important;color:#b00000!important}
 </style>
-<script id="examples-repair-script">
-(function(){'use strict';
-const $=id=>document.getElementById(id);let active=false,menu=false,items=[],notice='';
-const texts={ru:{start:'Введите предлог / слово.',copy:'Скопируйте ответ AI и нажмите +.',bad:'Не удалось прочитать код примеров. Скопируйте полный ответ AI.',gone:'Примеры удалены.'},uk:{start:'Введіть прийменник / слово.',copy:'Скопіюйте відповідь AI та натисніть +.',bad:'Не вдалося прочитати код прикладів. Скопіюйте повну відповідь AI.',gone:'Приклади видалено.'},en:{start:'Enter a preposition / word.',copy:'Copy the AI answer and press +.',bad:'Could not read examples code. Copy the complete AI answer.',gone:'Examples removed.'}};
-const lang=()=>['ru','uk','en'].includes(document.documentElement.lang)?document.documentElement.lang:'ru';
-const tr=k=>texts[lang()][k];
-const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s||'').normalize('NFD').replace(/[\u0591-\u05c7]/g,'').trim().toLowerCase();
-function render(){const box=$('examplesScreen');if(!box)return;box.innerHTML=items.length?items.map(x=>'<div class="example-card"><div class="example-translation">'+esc(x[lang()]||x.ru)+'</div><div class="example-hebrew" lang="he" dir="rtl">'+esc(x.he)+'</div></div>').join(''):'<div class="example-status">'+esc(notice||tr('start'))+'</div>';}
-function mode(on){active=on;menu=false;items=[];notice='';document.body.classList.toggle('examples-workflow',on);document.body.classList.remove('examples-db-open','preps-menu-open');$('verbsPanel')?.classList.remove('prep-table-open','table-open','examples-open');$('conjScreen')&&( $('conjScreen').innerHTML='');$('prepsHeading')?.classList.toggle('active',!on);$('prepsExamplesHeading')?.classList.toggle('active',on);render();}
-function ask(){let word=($('verbSearch')?.value||'').trim();if(!word){notice=tr('start');render();return;}
-let request=['For the Hebrew word or preposition '+JSON.stringify(word)+', create EXACTLY 10 inflected forms and EXACTLY 10 natural Hebrew example sentences, one per form.','Use the order: my/with me, your masculine singular, your feminine singular, his, her, our, your masculine plural, your feminine plural, their masculine, their feminine.','Every Hebrew form and sentence MUST have accurate niqqud. Russian, Ukrainian and English must translate the SAME Hebrew sentence.','Return ONLY a complete MULTILINE JavaScript code block in the structure TABLES["key"] = { type:"N", base:{he:"...",ru:"...",uk:"...",en:"..."}, forms:[ {form:"...",tr:{ru:"...",uk:"...",en:"..."},examples:{he:"...",ru:"...",uk:"...",en:"..."}} ] };','Write all ten complete objects; each object and each form, tr and examples field starts on a separate line. No ellipses, minification, placeholders or omitted fields.'].join(' ');
-window.open('https://chatgpt.com/?q='+encodeURIComponent(request),'_blank','noopener,noreferrer');notice=tr('copy');render();}
-function parse(raw){let s=String(raw||'').trim();let obj=null;try{obj=JSON.parse(s)}catch(_){}
-if(!obj){const m=/TABLES\s*\[\s*(["'])(.*?)\1\s*\]\s*=\s*/.exec(s);if(m){let start=m.index+m[0].length,depth=0,end=-1,quote='',escape=false;for(let i=start;i<s.length;i++){let c=s[i];if(quote){if(escape){escape=false;continue}if(c==='\\'){escape=true;continue}if(c===quote)quote='';continue}if(c==='"'||c==="'"||c==='`'){quote=c;continue}if(c==='{')depth++;if(c==='}'){depth--;if(depth===0){end=i+1;break}}}if(end>start)try{obj=Function('"use strict";return ('+s.slice(start,end)+')')()}catch(_){}}}
-let a=Array.isArray(obj)?obj:obj&&Array.isArray(obj.forms)?obj.forms.map(f=>f.examples):obj&&obj.examples;
-if(!Array.isArray(a)||a.length!==10||!a.every(x=>x&&['he','ru','uk','en'].every(k=>typeof x[k]==='string'&&x[k].trim())))return null;return a;}
-async function add(){let raw='';try{raw=await navigator.clipboard.readText()}catch(_){}if(!raw)raw=window.prompt(tr('copy'))||'';let a=parse(raw);items=a||[];notice=a?'':tr('bad');render();}
-function toggleMenu(){menu=!menu;document.body.classList.toggle('examples-db-open',menu);document.body.classList.toggle('preps-menu-open',menu);$('sortBtn')?.setAttribute('aria-expanded',String(menu));}
-// Capture at window level: prevent old declension handlers from handling Examples actions.
-window.addEventListener('click',function(e){let node=e.target.closest?.('#prepsExamplesHeading,#prepsHeading,#sortBtn,#prepTopAI,#prepTopAdd,#prepTopRemove,#alwaysAiCodeAI,#alwaysAiCodeAdd,#alwaysAiCodeRemove,#clearVerbSearch,.prep-card,.example-hebrew');if(!node)return;let id=node.id;
-if(id==='prepsExamplesHeading'){e.preventDefault();e.stopImmediatePropagation();mode(true);return;}
-if(id==='prepsHeading'&&active){e.preventDefault();e.stopImmediatePropagation();mode(false);return;}
-if(!active)return;
-if(id==='sortBtn'){e.preventDefault();e.stopImmediatePropagation();toggleMenu();return;}
-if(node.classList.contains('prep-card')&&menu){e.preventDefault();e.stopImmediatePropagation();let he=node.querySelector('.hebrew')?.textContent||node.dataset.prepKey||'';if($('verbSearch'))$('verbSearch').value=he;items=[];notice='';menu=false;document.body.classList.remove('examples-db-open','preps-menu-open');render();return;}
-if(['prepTopAI','alwaysAiCodeAI'].includes(id)){e.preventDefault();e.stopImmediatePropagation();ask();return;}
-if(['prepTopAdd','alwaysAiCodeAdd'].includes(id)){e.preventDefault();e.stopImmediatePropagation();add();return;}
-if(['prepTopRemove','alwaysAiCodeRemove'].includes(id)){e.preventDefault();e.stopImmediatePropagation();items=[];notice=tr('gone');render();return;}
-if(id==='clearVerbSearch'){items=[];notice='';render();return;}
-if(node.classList.contains('example-hebrew')){e.preventDefault();e.stopImmediatePropagation();if(window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(node.textContent);u.lang='he-IL';speechSynthesis.speak(u)}}
-},true);
-window.addEventListener('input',function(e){if(active&&e.target.id==='verbSearch'){e.stopImmediatePropagation();items=[];notice='';menu=false;document.body.classList.remove('preps-menu-open','examples-db-open');render()}},true);
-window.addEventListener('click',function(e){if(active&&e.target.closest?.('.pred-lang-btn'))setTimeout(render,0)},true);
-})();
-</script>
 </body></html>

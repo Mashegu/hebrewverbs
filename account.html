@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Регистрация — Изучаем иврит</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;background:#f5f7fb;color:#17243b;font:1rem/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:22px}
+h1{margin:12px 0;font-size:1.55rem}
+form{display:grid;gap:8px}
+input,button{font:inherit;border-radius:8px;padding:9px 12px}
+input{width:100%;border:1px solid #8899af;margin-bottom:6px}
+#email[readonly]{background:#f5f7fb}
+button{border:1px solid #215cc5;background:#215cc5;color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+a,.secondary{color:#174797}
+#home{display:inline-block;font-size:1.125rem;font-weight:700;text-decoration-thickness:2px;text-underline-offset:3px}
+.secondary{background:transparent;border:0;padding:8px 0;text-align:start}
+:focus-visible{outline:2px solid #215cc5;outline-offset:2px}
+#status:empty,#checkout-status:empty{display:none}
+#account-mark{display:inline-block;color:#174db1;font-size:1.2rem;font-weight:750;margin-left:.35rem}
+#account-mark.paid{color:#b42318;font-size:1.65rem;font-weight:900}
+#section-name{font-size:1rem;margin:12px 0 5px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a id="home" href="https://mashegu.github.io/hebrewverbs/sections-test/index-verbs.html">На главную</a>
+<h1 id="heading">Регистрация</h1>
+<form id="form">
+<div id="details">
+<label for="name" id="name-label">Имя</label>
+<input id="name" name="name" autocomplete="given-name" maxlength="80" required>
+<label for="email" id="email-label">Электронная почта</label>
+<input id="email" name="email" type="email" dir="ltr" autocomplete="username" maxlength="254" required>
+</div>
+<div id="confirmation" hidden>
+<p id="code-reference"></p>
+<label for="code" id="code-label">Код из письма</label>
+<input id="code" name="verification-digits" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" disabled>
+</div>
+<button id="submit" type="submit">Создать аккаунт</button>
+<button class="secondary" id="resend" type="button" hidden>Отправить код ещё раз</button>
+</form>
+<button class="secondary" id="toggle" type="button">Уже есть аккаунт? Войти</button>
+<p id="status" role="status"></p>
+<section id="account" hidden><p><span id="identity"></span><span id="account-mark" role="img">✓</span></p><h2 id="section-name"></h2>
+<div id="author-price" hidden>
+  <p><a id="admin" href="/registration-test/account/admin/progress">Список пользователей</a></p>
+</div>
+<div id="checkout">
+  <p id="checkout-status" role="status"></p>
+  <button id="checkout-pay" type="button" hidden></button>
+  <p><a id="checkout-continue" href="/registration-test/account/conjugations" hidden></a></p>
+</div>
+<button id="logout" type="button">Выйти</button></section>
+</main>
+<script>
+const strings = {
+  ru: {
+    home:'На главную', register:'Регистрация', login:'Вход', name:'Имя', email:'Электронная почта',
+    code:'Код из письма', create:'Создать аккаунт', send:'Получить код', verify:'Подтвердить код', resend:'Отправить код ещё раз',
+    switchLogin:'Уже есть аккаунт? Войти', switchRegister:'Зарегистрироваться', back:'Назад',
+    account:'Мой аккаунт', verbs:'Спряжение', preps:'Склонение', registered:'Регистрация подтверждена', paid:'Оплачено', testPaid:'Тестовая оплата подтверждена', priceUnset:'Цена пока не установлена.', admin:'Список пользователей', logout:'Выйти', sent:'Проверьте почту. Код действует 5 минут.',
+    invalid_code:'Код неверный или истёк. Проверьте код или запросите новый.',
+    retry_later:'Слишком много запросов. Попробуйте позже.',
+    invalid_email:'Проверьте адрес электронной почты.', invalid_name:'Введите имя.',
+    email_unavailable:'Не удалось отправить письмо. Попробуйте позже.', error:'Ошибка сервера. Попробуйте ещё раз.'
+  },
+  uk: {
+    home:'На головну', register:'Реєстрація', login:'Вхід', name:'Ім’я', email:'Електронна пошта',
+    code:'Код із листа', create:'Створити обліковий запис', send:'Отримати код', verify:'Підтвердити код', resend:'Надіслати код ще раз',
+    switchLogin:'Уже є обліковий запис? Увійти', switchRegister:'Зареєструватися', back:'Назад',
+    account:'Мій обліковий запис', verbs:'Дієвідмінювання', preps:'Відмінювання', registered:'Реєстрацію підтверджено', paid:'Оплачено', testPaid:'Тестову оплату підтверджено', priceUnset:'Ціну ще не встановлено.', admin:'Список користувачів', logout:'Вийти', sent:'Перевірте пошту. Код діє 5 хвилин.',
+    invalid_code:'Код неправильний або прострочений. Перевірте його або отримайте новий.',
+    retry_later:'Забагато запитів. Спробуйте пізніше.',
+    invalid_email:'Перевірте адресу електронної пошти.', invalid_name:'Введіть ім’я.',
+    email_unavailable:'Не вдалося надіслати листа. Спробуйте пізніше.', error:'Помилка сервера. Спробуйте ще раз.'
+  },
+  en: {
+    home:'Home', register:'Registration', login:'Sign in', name:'Name', email:'Email',
+    code:'Email code', create:'Create account', send:'Get a code', verify:'Verify code', resend:'Send another code',
+    switchLogin:'Already have an account? Sign in', switchRegister:'Create account', back:'Back',
+    account:'My account', verbs:'Conjugation', preps:'Declension', registered:'Registration confirmed', paid:'Paid', testPaid:'Test payment confirmed', priceUnset:'Price has not been set.', admin:'User list', logout:'Sign out', sent:'Check your email. The code expires in 5 minutes.',
+    invalid_code:'The code is incorrect or expired. Check it or request a new one.',
+    retry_later:'Too many requests. Try again later.',
+    invalid_email:'Check your email address.', invalid_name:'Enter your name.',
+    email_unavailable:'We could not send the email. Try again later.', error:'Server error. Try again.'
+  }
+};
+const options = new URLSearchParams(location.search);
+const requestedLang = options.get('lang');
+const lang = Object.hasOwn(strings, requestedLang) ? requestedLang : 'ru';
+const copy = strings[lang];
+document.documentElement.lang = lang;
+const el = id => document.getElementById(id);
+const api = '/registration-test/account/';
+const viewCheckout = options.get('view') === 'checkout';
+const viewAccount = options.get('view') === 'account' || viewCheckout;
+const returningFromPayment = viewCheckout && options.get('payment') === 'return';
+const section = options.get('section') === 'preps' ? 'preps' : 'verbs';
+const checkoutPath = section==='preps' ? 'preps/checkout' : 'checkout';
+const lessonUrl = api + (section==='preps'?'preps/lesson?':'conjugations?') + new URLSearchParams({lang});
+const sectionOpen = {ru:'Перейти к склонению слов и предлогов', uk:'Перейти до відмінювання слів і прийменників', en:'Open Word and Preposition Declension'}[lang];
+const sectionName = copy[section];
+el('section-name').textContent=sectionName;
+const paymentCopy = {
+  ru:{pay:n=>'Оплатить в Allpay · '+n+' ₪', open:'Перейти к спряжению глаголов',
+      test:'Тестовая оплата. Используйте тестовую карту Allpay.',
+      pending:'Ждём подтверждения от Allpay. Откройте страницу снова, если доступ не появился.',
+      error:'Не удалось открыть оплату. Попробуйте ещё раз.',
+      mode:'Режим оплаты в Allpay не совпадает с настройкой сайта.'},
+  uk:{pay:n=>'Сплатити в Allpay · '+n+' ₪', open:'Перейти до дієвідмінювання',
+      test:'Тестова оплата. Скористайтеся тестовою карткою Allpay.',
+      pending:'Чекаємо підтвердження від Allpay. Відкрийте сторінку знову, якщо доступ не з’явився.',
+      error:'Не вдалося відкрити оплату. Спробуйте ще раз.',
+      mode:'Режим оплати в Allpay не відповідає налаштуванням сайту.'},
+  en:{pay:n=>'Pay with Allpay · '+n+' ₪', open:'Open Verb Conjugation',
+      test:'Test checkout. Use an Allpay test card.',
+      pending:'Waiting for Allpay confirmation. Reopen this page if access is still pending.',
+      error:'Could not open checkout. Please try again.',
+      mode:'The Allpay payment mode does not match the site configuration.'}
+}[lang];
+let checkoutVersion = 0;
+let checkoutTimer;
+function clearCheckout() {
+  ++checkoutVersion;
+  clearTimeout(checkoutTimer);
+  el('checkout-pay').hidden = el('checkout-continue').hidden = true;
+  el('checkout-status').textContent = '';
+}
+async function loadCheckout(version, checks = 0) {
+  try {
+    const result = await accountRequest(checkoutPath);
+    if (version !== checkoutVersion) return;
+    el('checkout-continue').hidden = !result.access;
+    const payable = Number.isInteger(result.amount_ils) && result.amount_ils > 0;
+    el('checkout-pay').hidden = result.access || !payable;
+    el('checkout-pay').textContent = payable?paymentCopy.pay(result.amount_ils):'';
+    const paid = result.paid === true, testPaid = result.test_paid === true;
+    const mark=el('account-mark');
+    mark.className=paid||testPaid?'paid':'';
+    mark.title=paid?copy.paid:testPaid?copy.testPaid:copy.registered;
+    mark.setAttribute('aria-label',mark.title);
+    if (result.access && viewCheckout) {
+      location.replace(lessonUrl);
+      return;
+    }
+    const waiting = !result.access && returningFromPayment;
+    el('checkout-status').textContent = waiting ? paymentCopy.pending :
+      !result.access && !payable ? copy.priceUnset : !result.access && result.test_mode ? paymentCopy.test : testPaid&&!paid ? copy.testPaid : '';
+    if (waiting && checks < 19) {
+      checkoutTimer = setTimeout(() => void loadCheckout(version, checks + 1), 3000);
+    }
+  } catch {
+    if (version === checkoutVersion) el('checkout-status').textContent = paymentCopy.error;
+  }
+}
+el('checkout-continue').href = lessonUrl;
+el('checkout-continue').textContent = section==='preps'?sectionOpen:paymentCopy.open;
+el('checkout-pay').addEventListener('click', async () => {
+  el('checkout-pay').disabled = true;
+  const version = checkoutVersion;
+  try {
+    const result = await accountRequest(checkoutPath, {lang});
+    if (version !== checkoutVersion) return;
+    if (result.access) location.assign(lessonUrl);
+    else {
+      const url=new URL(result.payment_url);
+      if(url.protocol!=='https:'||url.host!=='allpay.to')throw new Error();
+      location.assign(url.href);
+    }
+  } catch (error) {
+    if (version === checkoutVersion) el('checkout-status').textContent =
+      error.message === 'allpay_mode_mismatch' ? paymentCopy.mode : paymentCopy.error;
+  } finally {
+    el('checkout-pay').disabled = false;
+  }
+});
+function ownerAccountUrl() {
+  const url = new URL(api + 'admin/progress', location.origin);
+  url.searchParams.set('lang', lang);
+  url.searchParams.set('section', section);
+  if (options.get('test') === '1') url.searchParams.set('test', '1');
+  return url.href;
+}
+function openOwnerAccount() {
+  location.assign(ownerAccountUrl());
+}
+let mode = options.get('mode') === 'login' ? 'login' : 'register';
+let challenge = null;
+function render(account = null) {
+  const signedIn = Boolean(account?.email);
+  const confirming = Boolean(challenge);
+  el('heading').textContent = signedIn ? copy.account : copy[mode];
+  document.title = el('heading').textContent;
+  el('account').hidden = !signedIn;
+  el('author-price').hidden = !(signedIn && account.admin === true);
+  el('identity').textContent = signedIn ? [account.name, account.email].filter(Boolean).join(' · ') : '';
+  el('account-mark').className='';
+  el('account-mark').title=copy.registered;
+  el('account-mark').setAttribute('aria-label',copy.registered);
+  el('form').hidden = el('toggle').hidden = signedIn;
+  el('email').readOnly = confirming;
+  el('name').hidden = el('name-label').hidden = confirming || mode !== 'register';
+  el('name').disabled = el('name').hidden;
+  el('confirmation').hidden = el('resend').hidden = !confirming;
+  el('code').disabled = !confirming;
+  el('code').required = confirming;
+  el('submit').textContent = confirming ? copy.verify : mode === 'register' ? copy.create : copy.send;
+  el('toggle').textContent = confirming ? copy.back : mode === 'register' ? copy.switchLogin : copy.switchRegister;
+  clearCheckout();
+  if (signedIn) void loadCheckout(checkoutVersion);
+}
+async function accountRequest(path, payload) {
+  const response = await fetch(api + path, payload === undefined ? {cache:'no-store'} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    if (path === checkoutPath && data.detail === 'allpay_mode_mismatch') throw Error(data.detail);
+    throw Error(Object.hasOwn(copy, data.detail) ? copy[data.detail] : copy.error);
+  }
+  return data;
+}
+function showError(error) {
+  el('status').textContent = Object.values(copy).includes(error.message) ? error.message : copy.error;
+}
+async function sendCode() {
+  const result = await accountRequest('code', {
+    email:el('email').value, name:mode === 'register' ? el('name').value : '', lang
+  });
+  challenge = result.challenge;
+  el('code').value = '';
+  const referenceHint = {
+    ru: 'Откройте письмо с меткой',
+    uk: 'Відкрийте лист із позначкою',
+    en: 'Open the email marked'
+  }[lang];
+  el('code-reference').textContent = result.reference
+    ? referenceHint + ' [' + result.reference + '].'
+    : '';
+  el('status').textContent = copy.sent;
+  render();
+  el('code').focus();
+}
+async function handleForm(resend = false) {
+  el('submit').disabled = el('toggle').disabled = el('resend').disabled = true;
+  el('status').textContent = '';
+  try {
+    if (!challenge || resend) {
+      await sendCode();
+    } else {
+      const account = await accountRequest('confirm', {challenge, code:el('code').value});
+      challenge = null;
+      el('form').reset();
+      if (mode === 'login' && account.admin === true && !viewAccount) {
+        openOwnerAccount();
+      } else {
+        render(account);
+      }
+    }
+  } catch (error) {
+    if (challenge && !resend) el('code').value = '';
+    showError(error);
+  } finally {
+    el('submit').disabled = el('toggle').disabled = el('resend').disabled = false;
+  }
+}
+for (const [id, key] of Object.entries({
+  home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend', admin:'admin'
+})) el(id).textContent = copy[key];
+const homeUrl = new URL(section==='preps'?'https://mashegu.github.io/hebrewverbs/sections-test/index-preps.html':el('home').href);
+homeUrl.searchParams.set('lang', lang);
+el('home').href = homeUrl.href;
+el('admin').href = ownerAccountUrl();
+el('toggle').addEventListener('click', () => {
+  if (challenge) challenge = null;
+  else mode = mode === 'register' ? 'login' : 'register';
+  el('status').textContent = el('code').value = '';
+  render();
+  el(mode === 'register' ? 'name' : 'email').focus();
+});
+el('form').addEventListener('submit', event => {event.preventDefault(); void handleForm();});
+el('resend').addEventListener('click', () => void handleForm(true));
+el('logout').addEventListener('click', async () => {
+  el('logout').disabled = true;
+  el('status').textContent = '';
+  try {
+    await accountRequest('logout', {});
+    mode = 'login';
+    render();
+  } catch (error) {
+    showError(error);
+  } finally {
+    el('logout').disabled = false;
+  }
+});
+render();
+{
+  accountRequest('session').then(account => {
+    if (!account.email || challenge) return;
+    if (account.admin === true && !viewAccount) {
+      openOwnerAccount();
+    } else if (!el('email').value) {
+      render(account);
+    }
+  }).catch(showError);
+}
+</script>
+
+</body>
+</html>

@@ -1,5 +1,5 @@
 """Administrator view for registration, purchases and access price."""
-import os
+import allpay_checkout
 import time
 from typing import Literal
 from pathlib import Path
@@ -53,7 +53,9 @@ def reset_test_account(db, account_id, is_admin):
     pending = any(db.execute(f'SELECT 1 FROM {table} WHERE account_id=? AND confirmed_at IS NULL AND expires_at>?',
                              (account_id, int(time.time()))).fetchone()
                   for table in ('checkout_orders', 'preps_checkout_orders'))
-    if paid or preps_paid or pending or is_admin(email) or email.endswith(ARCHIVED_EMAIL_SUFFIX):
+    test_paid = any(db.execute(f'SELECT 1 FROM {table} WHERE account_id=? AND test_mode=1 AND confirmed_at IS NOT NULL', (account_id,)).fetchone()
+                    for table in ('checkout_orders', 'preps_checkout_orders'))
+    if paid or preps_paid or pending or test_paid or is_admin(email) or email.endswith(ARCHIVED_EMAIL_SUFFIX):
         raise HTTPException(409, 'test_account_not_resettable', headers=PRIVATE)
     # Keep the old ID reserved because Personal Lists in the other service use account IDs.
     db.execute('UPDATE accounts SET email=? WHERE id=?',
@@ -64,6 +66,7 @@ def reset_test_account(db, account_id, is_admin):
 
 
 def install(app, accounts, trial_db=TRIAL_DB):
+    allpay_checkout.install(app, accounts, access_price)
     # Existing callers may still pass a trial database path.
     @app.post(PREFIX + '/users/{account_id}/reset-test', include_in_schema=False)
     def reset_user(account_id: int, request: Request, response: Response, test: bool = False):
@@ -116,7 +119,7 @@ def install(app, accounts, trial_db=TRIAL_DB):
             require_admin(accounts, db, request)
             ensure_tables(db)
             amount = access_price(db) if section == 'verbs' else read_price(db)
-            show_test = test and os.getenv('HEBREWVERBS_ALLPAY_MODE', 'test') == 'test'
+            show_test = test
             now = int(time.time())
             rows = db.execute("""
                 SELECT a.id, COALESCE(p.name, ''), a.email,
@@ -138,7 +141,7 @@ def install(app, accounts, trial_db=TRIAL_DB):
         for ident, name, email, verb_paid, preps_paid, verb_test, preps_test, verb_pending, preps_pending in page:
             paid, test_paid = (verb_paid, verb_test) if section == 'verbs' else (preps_paid, preps_test)
             users.append({'name': name, 'email': email,
-                          'reset_id': ident if test and not any((verb_paid, preps_paid, verb_pending, preps_pending))
+                          'reset_id': ident if test and not any((verb_paid, preps_paid, verb_test, preps_test, verb_pending, preps_pending))
                               and not accounts.is_account_admin(email) else None,
                           'status': 'paid' if paid else 'test_paid' if show_test and test_paid else 'registered'})
         return {'section': section, 'amount_ils': amount, 'users': users,

@@ -15,8 +15,8 @@ import subprocess
 import tempfile
 from urllib.request import urlopen
 
-OLD = {'account.html': ['a126581abd593293b21bbee919a0892c8f496cd51523e201c79a16a0e407b134'], 'user-progress.html': ['3db6d440b02e44e1d87c7085809e6a60bb5b06d8e58cc49fafcda26e8310a58c'], 'allpay_checkout.py': ['58ff35d3719f0036cd85922dfae7488af88b5159d16c1a541a229d1ba7383995'], 'user_progress_admin.py': ['ec6594c7d0f2827dbb1d641bb2f2e4804dcd7b895d0d20964722343829cbc6a4'], 'index-verbs.html': ['15a01a9eca0df13fe7e13381d285f9af927ce3aa826d435d5b33b7559a1fab6c'], 'account-preps.html': ['27e026decf68c1bab41f8077ac7ffbf93836dae9873e34608b55efdbd1d748f9'], 'preps_checkout.py': ['b2958fc8d538d0b8d6f23bd97dd83e071e50acedbc7342a065b5adaa70e6cc2c'], 'index-preps.html': ['acc46c98d413917aa993aee55b91c95301315f6b3fc406d6dde4d408a35921e0']}
-NEW = {'index-preps.html': '341135af656a1dc452bb07b4e2c18d01832ca184f5e34a80547d8e0fc6afe04b', 'index-verbs.html': 'df34a91998baf2d98b3d6aacfe205216ff2c8f5f63e1be651a665072511e3456', 'allpay_checkout.py': 'b7d3061ab7a731d2585ac5e4d41b547ca98e90d71a88e07fd9a3a67bc6ee8d5d', 'user_progress_admin.py': '223e6df7c285540ef8e1627dd32fe33069be5830b1cdc0bd619f814ca57be792', 'account-preps.html': 'deda114f9f74b3e1109a013001c555e075ad8ff2c5febeecda4046d573deb82d', 'preps_checkout.py': 'fb809c0a7d651ae6020246793943dbd752bfc42c56ca4d264ce8e7f866dcb367', 'account.html': '3cc48118bd482399a18807f1a0b04a74b47894f237f0668aca96396dffed0418', 'user-progress.html': 'b7ae782d4dcc44f5614b5b6ec76baabe72e99961d86aeed46ac3a6856178979f'}
+OLD = {'account.html': ['a126581abd593293b21bbee919a0892c8f496cd51523e201c79a16a0e407b134', '3cc48118bd482399a18807f1a0b04a74b47894f237f0668aca96396dffed0418'], 'user-progress.html': ['3db6d440b02e44e1d87c7085809e6a60bb5b06d8e58cc49fafcda26e8310a58c', 'b7ae782d4dcc44f5614b5b6ec76baabe72e99961d86aeed46ac3a6856178979f'], 'allpay_checkout.py': ['58ff35d3719f0036cd85922dfae7488af88b5159d16c1a541a229d1ba7383995'], 'user_progress_admin.py': ['064900d0991012282dcf236e2114ae268da6b5e7ebfebdad9f318684b54ba730'], 'index-verbs.html': ['15a01a9eca0df13fe7e13381d285f9af927ce3aa826d435d5b33b7559a1fab6c'], 'account-preps.html': ['27e026decf68c1bab41f8077ac7ffbf93836dae9873e34608b55efdbd1d748f9'], 'preps_checkout.py': ['b2958fc8d538d0b8d6f23bd97dd83e071e50acedbc7342a065b5adaa70e6cc2c'], 'index-preps.html': ['acc46c98d413917aa993aee55b91c95301315f6b3fc406d6dde4d408a35921e0']}
+NEW = {'index-preps.html': '341135af656a1dc452bb07b4e2c18d01832ca184f5e34a80547d8e0fc6afe04b', 'index-verbs.html': 'df34a91998baf2d98b3d6aacfe205216ff2c8f5f63e1be651a665072511e3456', 'allpay_checkout.py': 'b7d3061ab7a731d2585ac5e4d41b547ca98e90d71a88e07fd9a3a67bc6ee8d5d', 'user_progress_admin.py': '6b04e6ceb76c4bb2dd02e968d109fdc286b441956b8788293bf02dc711208e69', 'account-preps.html': 'deda114f9f74b3e1109a013001c555e075ad8ff2c5febeecda4046d573deb82d', 'preps_checkout.py': 'fb809c0a7d651ae6020246793943dbd752bfc42c56ca4d264ce8e7f866dcb367', 'account.html': 'a74ffbc0ffcdd69ad7a75137785197d8ca0f1ccef9c13240c4916d54ef347e9f', 'user-progress.html': '2a8f64d93ed718b33f50c632a171c67cd3f439890b29b3f41ca0de061c3f5fb0'}
 
 SERVICE_FILES = ('account.html','user-progress.html','allpay_checkout.py','user_progress_admin.py','preps_checkout.py')
 STATIC_FILES = ('index-verbs.html','index-preps.html','account-preps.html')
@@ -39,10 +39,13 @@ def get_registration():
         raise ValueError('Expected one registration listener on port 8003')
     pid = int(pids.pop())
     proc = Path('/proc')/str(pid)
-    argv = proc.joinpath('cmdline').read_bytes().split(b'\0')
-    if b'registration:app' not in argv:
-        raise ValueError('Port 8003 does not run registration:app')
+    service = 'hebrewverbs-registration-mail-recovery.service'
+    expected_pid = subprocess.check_output(['systemctl','show',service,'-p','MainPID','--value'],text=True).strip()
+    if expected_pid != str(pid) or '/system.slice/'+service not in proc.joinpath('cgroup').read_text():
+        raise ValueError('Port 8003 is not owned by the verified registration recovery service')
     reg = proc.joinpath('cwd').resolve(strict=True)
+    if reg != Path('/opt/hebrewverbs-registration-test.gNlPFJ'):
+        raise ValueError('Registration working directory changed; manual verification needed')
     if not reg.joinpath('registration.py').is_file():
         raise ValueError('Missing registration.py in process working directory')
     with urlopen('http://127.0.0.1:8003/registration-test/account/session',timeout=5) as response:

@@ -273,7 +273,7 @@ async function handleForm(resend = false) {
 for (const [id, key] of Object.entries({
   home:'home', 'name-label':'name', 'email-label':'email', 'code-label':'code', logout:'logout', resend:'resend', admin:'admin'
 })) el(id).textContent = copy[key];
-const homeUrl = new URL(section==='preps'?'https://mashegu.github.io/hebrewverbs/sections-test/index-preps.html':el('home').href);
+const homeUrl = new URL(section==='preps'?'https://hebrewverbs-api.duckdns.org/index-preps.html':el('home').href);
 homeUrl.searchParams.set('lang', lang);
 el('home').href = homeUrl.href;
 el('admin').href = ownerAccountUrl();

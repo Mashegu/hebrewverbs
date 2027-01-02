@@ -371,7 +371,14 @@ window.__openPersonalRoot=async function(key){
   if(!result&&record.autoExtras&&stillSelected()&&await waitForBundle(record,'binyanim',stillSelected)){
    result=(await storageRequest(binyanPath(record))).binyanim;
   }
-  await showSavedRoot(record,result||knownSewingRoot(record)||knownUpgradeRoot(record));
+  var readyRoot=result||knownSewingRoot(record)||knownUpgradeRoot(record);
+  if(!stillSelected())return;
+  if(readyRoot){
+   await showSavedRoot(record,readyRoot);
+  }else{
+   if(actionInProgress)await actionInProgress;
+   if(stillSelected())await action('add');
+  }
  }catch(error){note(error.message);}
 };
 window.__clearPersonalRootSelection=function(){selectedRootRecord=null;};
@@ -440,8 +447,25 @@ window.addEventListener('input',function(event){
 window.addEventListener('click',function(event){
  if(event.target?.closest?.('.reference-section,.back-btn,#clearVerbSearch')){
   if(mode()==='examples'&&event.target.closest('.reference-section[data-ru="Примеры"]'))return;
+  window.__rootsFromExample = (
+    event.target.closest('.reference-section[data-ru="Корни иврита"]')
+  ) ? selectedExample : null;
+  window.__examplesFromRoot = (
+    event.target.closest('.reference-section[data-ru="Примеры"]')
+  ) ? selectedRootRecord : null;
+  var returnToVerb = event.target.closest(
+    '.reference-section[data-ru="Спряжение глаголов"]'
+  ) ? (selectedExample || selectedRootRecord) : null;
   lookupSerial++;selectedExample=null;displayedExampleRows=null;
   if(!event.target.closest('.back-btn,.reference-section[data-ru="Корни иврита"]'))selectedRootRecord=null;
+  if(returnToVerb){
+   setTimeout(function(){
+    var record=window.verbsTableCache.read()[returnToVerb.base];
+    if(record && mode()==='verbs'){
+     window.openSavedVerbRecord(record);
+    }
+   },0);
+  }
  }
 },true);
 window.__lookupAcademicSearch=async function(value,generateIfMissing){
@@ -2001,8 +2025,10 @@ window.addEventListener('click',function(e){
 },true);
 window.addEventListener('click',function(e){var t=e.target;if(!(t instanceof Element))return;if(!mode&&pendingConjugation&&t.closest('#alwaysAiCodeRemove')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();var inp=el('verbSearch');if(inp)inp.value=selected;pendingConjugation='';activate();return}var section=t.closest('.reference-section');if(section){if(section.dataset.ru==='Корни иврита'){e.preventDefault();e.stopImmediatePropagation();if(!mode&&rootsReturnState){returnToBinyanim()}else{
 var panel=el('verbsPanel');
-var record=panel?.matches('.analog-table-open')
-    ?window.__currentSavedConjugation:null;
+var record=window.__rootsFromExample ||
+    (panel?.matches('.analog-table-open')
+    ?window.__currentSavedConjugation:null);
+window.__rootsFromExample=null;
 activate();
 if(record&&record.base)
     void window.__openPersonalRoot(record.base);
@@ -2539,7 +2565,9 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
  function enter(){
   if(document.body.classList.contains('independent-examples-mode'))return;
   var panel=el('verbsPanel');
-  var record=panel?.matches('.analog-table-open')?window.__currentSavedConjugation:null;
+  var record=window.__examplesFromRoot ||
+    (panel?.matches('.analog-table-open')?window.__currentSavedConjugation:null);
+  window.__examplesFromRoot=null;
   document.querySelectorAll('.reference-section').forEach(function(section){
    section.classList.toggle('reference-current',section.getAttribute('data-ru')==='Примеры');
   });
@@ -2549,7 +2577,7 @@ body.independent-examples-mode #alwaysAiCodeRemove{display:inline-flex!important
    screen.id='independentExamplesScreen';
    el('verbSearchWrap').insertAdjacentElement('afterend',screen);
   }
-  choose(record ? el('verbSearch').value : '');
+  choose(record ? record.data.infinitive.he : '');
   if(record)void window.__openPersonalExamples(record.base,true);
  }
  function parse(raw){

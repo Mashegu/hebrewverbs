@@ -945,11 +945,34 @@ async function saveRoots(d,q,record){
  await storageRequest(binyanPath(record),'PUT',list);
  if(selectedRootRecord===record&&mode()==='roots')window.__setTemporaryRootsBinyanim(list.root,list.bins);
 }
-function matchesRootConjugation(data,target){
- var heading=data.topic||data.infinitive;
- return data.binyan===target.binyan&&rootKey(data.root)===rootKey(target.root)&&
-    (norm(heading?.he)===norm(target.he)||norm(data.grammaticalInfinitive?.he||data.infinitive?.he)===norm(target.he));
+function rootConjugationForms(data){
+ var forms=[data.topic?.he,data.infinitive?.he,data.grammaticalInfinitive?.he];
+ // Pu'al and Huf'al are listed by their actual third-person past form,
+ // not by the grammatical infinitive (which can be a dash).
+ if(['pual','hufal'].includes(data.binyan)){
+  forms.push(data.past?.[3]?.he);
+  if(Array.isArray(data.forms)){
+   forms.push(data.forms.find(r=>r.grammar?.tense==='past'&&r.grammar?.slot===3)?.he);
+  }
+ }
+ return forms.filter(f=>typeof f==='string'&&rootKey(f));
 }
+function matchesRootConjugation(data,target){
+ var root=rootKey(target?.root),he=norm(target?.he);
+ return !!(root&&he&&data.binyan===target.binyan&&rootKey(data.root)===root&&
+    rootConjugationForms(data).some(form=>norm(form)===he));
+}
+function matchingRootRecords(records,target){
+ var pointed=String(target?.he||'').normalize('NFC').trim();
+ var exact=record=>rootConjugationForms(record.data||{}).some(
+  form=>form.normalize('NFC').trim()===pointed);
+ return Object.values(records||{}).filter(rec=>matchesRootConjugation(rec.data||{},target))
+  .sort((a,b)=>Number(exact(b))-Number(exact(a))||Number(b.createdAt||0)-Number(a.createdAt||0));
+}
+// One matching rule for both the binyan highlight and opening its table.
+window.__findSavedRootConjugation=function(target){
+ return matchingRootRecords(window.verbsTableCache?.read(),target).find(completeSavedTable)||null;
+};
 async function action(kind,target){
  if(actionInProgress)return false;
  var section=target?'verbs':mode(),exampleRecord=selectedExample,rootRecord=selectedRootRecord,requestSerial=lookupSerial;
@@ -1014,10 +1037,8 @@ async function action(kind,target){
     }else if(!await savePersonalRecord(votingRecord,requestSerial))return false;
     pending=null;note('');return true;
    }
-   var rootMatches=target?Object.values(records).filter(rec=>matchesRootConjugation(rec.data||{},target)):[];
-   var matches=target?rootMatches.filter(completeSavedTable).sort(function(a,b){
-    return Number(b.createdAt||0)-Number(a.createdAt||0);
-   }):findVerbRecords(records,q,completeSavedTable);
+   var rootMatches=target?matchingRootRecords(records,target):[];
+   var matches=target?rootMatches.filter(completeSavedTable):findVerbRecords(records,q,completeSavedTable);
    if(!target&&matches.length>1){showVerbChoices(matches);return false;}
    if(matches.length){
     if(target){
@@ -1819,7 +1840,8 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    return first.split(/\s+/).slice(0,2).join(' ');
  }
   function card(title,meaning,he,missing,binyan){
-   var w=workspace(),c=document.createElement('button');c.type='button';c.className='roots-binyan';
+   var w=workspace(),c=document.createElement('button');c.type='button';
+   c.className='roots-binyan'+(missing?'':' roots-has-data');
    c.style.cursor='pointer';c.style.width='100%';c.style.fontFamily='inherit';
    var heading=document.createElement('div');heading.className='roots-binyan-name';heading.textContent=title;c.append(heading);
    var form=document.createElement('div');form.lang='he';form.dir='rtl';form.textContent=he;c.append(form);
@@ -1828,7 +1850,7 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    if(!he)c.disabled=true;
    w.append(c);
   }
-function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=conjugation(b.he),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
+function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=window.__findSavedRootConjugation({he:b.he,binyan:b.binyan,root:d.he}),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
 function list(){
  var w=workspace();w.replaceChildren();listing=true;
  var h=document.createElement('div');h.className='roots-db-title';h.textContent=tr('Личный список','У базі даних:','In the database:');w.append(h);
@@ -1858,7 +1880,6 @@ window.__showPersonalRootSelection=function(record){
   var previous=rootsReturnState;
   if(!previous)return;
   rootsReturnState=null;
-  hideRootsReturn();
   activate(true);
   selected=previous.selected||'';
   temporaryBinyanim=previous.binyanim||null;
@@ -1868,44 +1889,41 @@ window.__showPersonalRootSelection=function(record){
   var panel=el('verbsPanel');if(panel)panel.scrollTop=0;
   return true;
  }
- window.__returnToRootsBinyanim=function(){
-  var button=el('returnToRootsBinyanim');
-  return !!(button&&!button.hidden&&returnToBinyanim());
- };
- function hideRootsReturn(){var b=el('returnToRootsBinyanim');if(b)b.hidden=true;}
- function showRootsReturn(){
-  var b=el('returnToRootsBinyanim');
-  if(!b){
-   b=document.createElement('button');b.type='button';b.id='returnToRootsBinyanim';
-   b.style.cssText='margin:8px auto;padding:8px 14px;border:1px solid #777;border-radius:9px;background:#fff;color:#075dc1;font:inherit;cursor:pointer;';
-   b.onclick=function(e){e.preventDefault();e.stopPropagation();returnToBinyanim()};
-   var screen=el('conjScreen');if(screen)screen.insertAdjacentElement('beforebegin',b);
-  }
-  b.textContent=tr('← К списку биньянов','← До списку біньянів','← Back to binyanim');
-  b.hidden=false;
+ function canReturnToBinyanim(){
+  if(!rootsReturnState||mode||document.body.classList.contains('independent-examples-mode')||
+     !window.__canShowPersonalRoots())return false;
+  var panel=el('verbsPanel'),current=window.__currentSavedConjugation;
+  if(!panel?.classList.contains('analog-table-open'))return true;
+  if(!current)return false;
+  var target=rootsReturnState.target;
+  return target?window.__findSavedRootConjugation(target)?.base===current.base:
+   norm(current.data?.infinitive?.he)===norm(rootsReturnState.he);
  }
+ window.__returnToRootsBinyanim=function(){
+  return canReturnToBinyanim()&&returnToBinyanim();
+ };
  function openConjugation(he){
   var rec=conjugation(he);
   if(!rec||typeof window.openSavedVerbRecord!=='function')return;
   var exact=rec.data&&rec.data.infinitive&&rec.data.infinitive.he;
   if(exact.normalize("NFC").trim()!==he.normalize("NFC").trim())return;
-  if(mode)rootsReturnState={selected:selected,binyanim:temporaryBinyanim};
+  if(mode)rootsReturnState={selected:selected,binyanim:temporaryBinyanim,he:he};
   deactivate();
   document.querySelectorAll('.reference-section').forEach(function(e){e.classList.toggle('reference-current',e.dataset.ru==='Спряжение глаголов')});
   var input=el('verbSearch');if(input)input.value=exact;
   if(window.openSavedVerbRecord(rec)===false)return;
-  showRootsReturn();
   var panel=el('verbsPanel');if(panel)panel.scrollTop=0;
  }
 async function requestConjugation(he,binyan){
  var target={he:he,binyan:binyan,root:temporaryBinyanim?.he};
  if(typeof window.__generateRootConjugation!=='function')return;
- rootsReturnState={selected:selected,binyanim:temporaryBinyanim};
+ rootsReturnState={selected:selected,binyanim:temporaryBinyanim,target:target};
  pendingConjugation='';
  deactivate();
  document.querySelectorAll('.reference-section').forEach(function(e){e.classList.toggle('reference-current',e.dataset.ru==='Спряжение глаголов')});
  el('verbSearch').value=he;
- showRootsReturn();
+ // The ordinary Conjugations action opens both saved and new records
+ // through showPersonalTable/openSavedVerbRecord, with no extra table UI.
  await window.__generateRootConjugation(target);
 }
 window.addEventListener('hebrew-verb-conjugation-saved',function(e){
@@ -1915,6 +1933,7 @@ window.addEventListener('hebrew-verb-conjugation-saved',function(e){
   var requested=pendingConjugation;pendingConjugation='';
   setTimeout(function(){openConjugation(requested)},0);
  }else if(mode&&listing){list()}
+ else if(mode&&temporaryBinyanim&&window.__canShowPersonalRoots()){show()}
 });
 function request(q){
  var query=String(q||selected||'').trim();
@@ -2023,7 +2042,7 @@ window.addEventListener('click',function(e){
   [250,750,1500,3000].forEach(function(ms){setTimeout(watchPendingImport,ms)});
  }
 },true);
-window.addEventListener('click',function(e){var t=e.target;if(!(t instanceof Element))return;if(!mode&&pendingConjugation&&t.closest('#alwaysAiCodeRemove')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();var inp=el('verbSearch');if(inp)inp.value=selected;pendingConjugation='';activate();return}var section=t.closest('.reference-section');if(section){if(section.dataset.ru==='Корни иврита'){e.preventDefault();e.stopImmediatePropagation();if(!mode&&rootsReturnState){returnToBinyanim()}else{
+window.addEventListener('click',function(e){var t=e.target;if(!(t instanceof Element))return;if(!mode&&pendingConjugation&&t.closest('#alwaysAiCodeRemove')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();var inp=el('verbSearch');if(inp)inp.value=selected;pendingConjugation='';activate();return}var section=t.closest('.reference-section');if(section){if(section.dataset.ru==='Корни иврита'){e.preventDefault();e.stopImmediatePropagation();if(canReturnToBinyanim()){returnToBinyanim()}else{
 var panel=el('verbsPanel');
 var record=window.__rootsFromExample ||
     (panel?.matches('.analog-table-open')
@@ -2032,7 +2051,7 @@ window.__rootsFromExample=null;
 activate();
 if(record&&record.base)
     void window.__openPersonalRoot(record.base);
-}return}if(mode){deactivate();return}}if(!mode)return;if(t.closest('#sortBtn')){ /* The shared saved-list controller is the sole owner of ☰. */ return }if(t.closest('#alwaysAiCodeAI')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();request(el('verbSearch')?.value.trim()||selected);return}if(t.closest('#alwaysAiCodeAdd')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();add();return}if(t.closest('#alwaysAiCodeRemove')){
+}return}if(mode){deactivate();return}rootsReturnState=null}if(!mode){if(t.closest('#clearVerbSearch,#alwaysAiCodeRemove,#sortBtn'))rootsReturnState=null;return}if(t.closest('#sortBtn')){ /* The shared saved-list controller is the sole owner of ☰. */ return }if(t.closest('#alwaysAiCodeAI')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();request(el('verbSearch')?.value.trim()||selected);return}if(t.closest('#alwaysAiCodeAdd')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();add();return}if(t.closest('#alwaysAiCodeRemove')){
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  var panel=el('verbsPanel'),screen=el('conjScreen');
  if(rootsTableOpen||document.body.classList.contains('roots-conjugation-open')){
@@ -2067,7 +2086,7 @@ if(record&&record.base)
  workspace().replaceChildren();listing=false;
  return;
  }if(t.closest('#clearVerbSearch')){selected='';temporaryBinyanim=null;listing=false;workspace().replaceChildren();return}},true);
-window.addEventListener('input',function(e){if(mode&&e.target?.id==='verbSearch'){e.stopImmediatePropagation();selected=e.target.value.trim();listing=false;workspace().replaceChildren()}},true);
+window.addEventListener('input',function(e){if(e.target?.id!=='verbSearch')return;if(!mode){rootsReturnState=null;return}e.stopImmediatePropagation();selected=e.target.value.trim();listing=false;workspace().replaceChildren()},true);
 window.addEventListener('keydown',function(e){if(mode&&e.target?.id==='verbSearch'&&e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();show()}},true);
 document.addEventListener('click',function(e){if(mode&&e.target.closest?.('.lang-btn'))setTimeout(function(){if(listing)list();else show()},100)},true);
 })();
@@ -7222,7 +7241,8 @@ body.hebrew-roots-mode #alwaysAiCodeCell{display:flex!important}#hebrewRootsWork
 #hebrewRootsWorkspace .roots-binyan-content{border-bottom:1px solid #ddd;padding:0 0 3px}
 #hebrewRootsWorkspace .roots-binyan-meaning{display:block;background:#d9d9d9;color:#111;font:600 21px/1.15 Arial,Helvetica,sans-serif;padding:2px 6px;margin:0}
 #hebrewRootsWorkspace .roots-binyan-he{display:block;background:#fff;color:#111;font-family:David,'Times New Roman',serif;font-size:34px;font-weight:700;line-height:1.3;padding:4px 6px 5px;direction:rtl;unicode-bidi:isolate;cursor:pointer;text-decoration:none!important}
-#hebrewRootsWorkspace .roots-has-data .roots-binyan-he,#hebrewRootsWorkspace button.roots-binyan:not(:disabled)>div[lang="he"]{color:#075dc1!important;text-decoration:none!important}
+#hebrewRootsWorkspace button.roots-binyan>div[lang="he"]{color:#767676!important;text-decoration:none!important}
+#hebrewRootsWorkspace button.roots-binyan.roots-has-data>div[lang="he"]{color:#075dc1!important}
 #hebrewRootsWorkspace .roots-binyan-ai{display:block;color:#0869c9;text-decoration:underline;background:white;border:0;font-size:17px;padding:6px;width:100%;cursor:pointer}
 body.hebrew-roots-mode .reference-section[data-ru="Корни иврита"]{color:#075dc1!important}
 .reference-section[data-ru="Корни иврита"]{cursor:pointer!important;user-select:none;-webkit-user-select:none}

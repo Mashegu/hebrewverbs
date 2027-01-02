@@ -43,6 +43,7 @@ function lang(){return document.querySelector('.lang-btn.active')?.dataset.lang|
 function note(s){
  var n=el('verb-action-status');
  if(!n){if(s)console.info(s);return;}
+ delete n.dataset.trialPaymentLanguage;
  n.textContent=s;
  if(n.id==='verb-action-status')n.hidden=!s;
  else n.style.display=s?'block':'none';
@@ -78,6 +79,7 @@ function noteTrialPayment(){
  a.textContent=copy[1];
  a.style.textDecoration='underline';
  n.append(a,document.createTextNode('.'));
+ n.dataset.trialPaymentLanguage=lang();
 }
 var trialHelp={
   "ru": [
@@ -145,6 +147,10 @@ function renderTrialLimits(){
  document.addEventListener('DOMContentLoaded',function(){
   var helpObserver=new MutationObserver(function(){
    renderTrialLimits();
+   var notice=el('verb-action-status');
+   if(trialMode&&notice?.dataset.trialPaymentLanguage&&notice.dataset.trialPaymentLanguage!==lang()){
+    noteTrialPayment();
+   }
    if(mode()==='examples'&&selectedExample&&displayedExampleRows&&displayedExampleLanguage!==lang()){
     showExamples(displayedExampleRows,selectedExample);
    }
@@ -1850,24 +1856,18 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    if(!he)c.disabled=true;
    w.append(c);
   }
-function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=window.__findSavedRootConjugation({he:b.he,binyan:b.binyan,root:d.he}),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
+function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();w.dataset.renderedLanguage=lang();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=window.__findSavedRootConjugation({he:b.he,binyan:b.binyan,root:d.he}),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
 
-var rootsDisplayLanguage=lang();
-var rootsLanguageObserver=new MutationObserver(function(){
- var next=lang();
- if(next===rootsDisplayLanguage)return;
- rootsDisplayLanguage=next;
- if(mode&&selected&&!listing&&!rootsTableOpen&&!rootsAwaitingBinyanim
+window.__refreshDisplayedRootsLanguage=function(){
+ var w=el('hebrewRootsWorkspace');
+ if(!mode||!w||w.dataset.renderedLanguage===lang())return;
+ if(listing){list();return;}
+ if(selected&&!rootsTableOpen&&!rootsAwaitingBinyanim
     &&!document.body.classList.contains('roots-conjugation-open')
-    &&workspace().querySelector('.roots-heading')){
-   show();
- }
-});
-document.querySelectorAll('.lang-btn[data-lang]').forEach(function(b){
- rootsLanguageObserver.observe(b,{attributes:true,attributeFilter:['class']});
-});
+    &&w.querySelector('.roots-heading'))show();
+};
 function list(){
- var w=workspace();w.replaceChildren();listing=true;
+ var w=workspace();w.replaceChildren();w.dataset.renderedLanguage=lang();listing=true;
  var h=document.createElement('div');h.className='roots-db-title';h.textContent=tr('Личный список','У базі даних:','In the database:');w.append(h);
  var entries=all().sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0)});
  if(!entries.length){var note=document.createElement('div');note.className='roots-db-title';note.textContent=tr('В базе пока нет глаголов','У базі поки немає дієслів','No saved verbs');w.append(note);return}
@@ -2103,7 +2103,7 @@ if(record&&record.base)
  }if(t.closest('#clearVerbSearch')){selected='';temporaryBinyanim=null;listing=false;workspace().replaceChildren();return}},true);
 window.addEventListener('input',function(e){if(e.target?.id!=='verbSearch')return;if(!mode){rootsReturnState=null;return}e.stopImmediatePropagation();selected=e.target.value.trim();listing=false;workspace().replaceChildren()},true);
 window.addEventListener('keydown',function(e){if(mode&&e.target?.id==='verbSearch'&&e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();show()}},true);
-document.addEventListener('click',function(e){if(mode&&e.target.closest?.('.lang-btn'))setTimeout(function(){if(listing)list();else show()},100)},true);
+
 })();
 </script>
 <script>
@@ -5458,6 +5458,7 @@ body:not(.independent-examples-mode) #verbsPanel.table-open #conjScreen{display:
     if(e.stopImmediatePropagation) e.stopImmediatePropagation();
     try{localStorage.setItem('hebrewUnifiedLang',btn.getAttribute('data-lang')||'ru');}catch(_e){}
     applyLang(btn.getAttribute('data-lang') || 'ru', true);
+    window.__refreshOpenLanguageViews?.();
     setTimeout(function(){ applyLang(activeLang(), true); }, 30);
     return false;
   }, true);
@@ -6971,6 +6972,7 @@ body:not(.independent-examples-mode) #verbsPanel.analog-table-open #conjScreen{d
     }).join('');
     var grammatical=readAloud?{he:inf.he,[l]:''}:d.grammaticalInfinitive||inf;
     screen.innerHTML='<h2 class="conj-title">'+esc(inf[l]||'—')+'</h2><div class="conj-inf-card"><span class="tr">'+esc(readAloud?'':grammatical[l]||'—')+'</span><span class="he">'+esc(grammatical.he||record.base)+'</span></div>'+blocks;
+    screen.dataset.renderedLanguage=l;
     panel.classList.remove('examples-open','manual-open','ai-mode','constructor-ready','list-open');
     panel.classList.add('table-open','analog-table-open');
     var list=document.getElementById('verbsSavedOverlay');
@@ -7447,21 +7449,38 @@ body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #conjScreen > .conj-in
 
 <script id="direct-language-table-refresh">
 (function(){
- var last=document.querySelector('.lang-btn.active')?.dataset.lang;
- var observer=new MutationObserver(function(){
+ function refresh(){
   var next=document.querySelector('.lang-btn.active')?.dataset.lang;
-  if(!next||next===last)return;
-  last=next;
   var panel=document.getElementById('verbsPanel');
-  var record=window.__currentSavedConjugation;
+  var screen=document.getElementById('conjScreen');
+  if(!next||!panel||panel.matches('.database-list-open,.table-saving'))return;
   if(document.body.classList.contains('independent-examples-mode'))return;
-  if(panel?.classList.contains('analog-table-open')&&record){
-   window.openSavedVerbRecord(record);
+  if(document.body.classList.contains('hebrew-roots-mode')&&
+     !document.body.classList.contains('roots-conjugation-open')){
+   window.__refreshDisplayedRootsLanguage?.();
+   return;
   }
- });
+  var record=window.__currentSavedConjugation;
+  if(panel.classList.contains('analog-table-open')&&record&&
+     screen?.querySelector('.conj-inf-card')&&screen.dataset.renderedLanguage!==next){
+   var scroll=panel.scrollTop;
+   window.openSavedVerbRecord(record);
+   panel.scrollTop=scroll;
+  }
+ }
+ window.__refreshOpenLanguageViews=refresh;
+ var observer=new MutationObserver(refresh);
  document.querySelectorAll('.lang-btn[data-lang]').forEach(function(b){
   observer.observe(b,{attributes:true,attributeFilter:['class']});
  });
+ var panel=document.getElementById('verbsPanel');
+ if(panel)observer.observe(panel,{attributes:true,attributeFilter:['class']});
+ // Clicking a language button must not submit the focused search field.
+ document.addEventListener('mousedown',function(e){
+  if(e.target.closest?.('.lang-btn[data-lang]')&&document.activeElement?.id==='verbSearch'){
+   e.preventDefault();
+  }
+ },true);
 })();
 </script>
 

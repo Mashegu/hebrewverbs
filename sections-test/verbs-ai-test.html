@@ -1851,6 +1851,21 @@ function workspace(){var w=el('hebrewRootsWorkspace');if(!w){w=document.createEl
    w.append(c);
   }
 function show(){if(!window.__canShowPersonalRoots()){workspace().replaceChildren();return;}rootsAwaitingBinyanim=false;document.body.classList.remove('roots-conjugation-open');rootsTableOpen=false;var panel=el('verbsPanel');if(panel)panel.classList.remove('table-open','analog-table-open');var screen=el('conjScreen');if(screen)screen.style.removeProperty('display');var w=workspace();w.replaceChildren();listing=false;if(selected&&!temporaryBinyanim)loadRootBinyanim(selected);var r=get(selected),d=temporaryBinyanim;if(!selected)return;var label=window.__personalRootHeading(lang());if(label){var title=document.createElement('h2');title.className='roots-selected-word';title.textContent=label;w.append(title);}var h=document.createElement('div');h.className='roots-heading';h.textContent=(d?.he||selected).replace(/[\u0591-\u05c7]/g,'');h.style.fontWeight='700';h.style.direction='rtl';w.append(h);if(d&&Array.isArray(d.binyanim)&&d.binyanim.length){d.binyanim.forEach(function(b){var n=names[String(b.binyan||'').toLowerCase()];var saved=window.__findSavedRootConjugation({he:b.he,binyan:b.binyan,root:d.he}),inf=saved?.data?.infinitive||{};var meaning=b[lang()]||inf[lang()]||'';card(n?.[lang()]||b.binyan||'',meaning,b.he||'',!saved,b.binyan)});return}void 0}
+
+var rootsDisplayLanguage=lang();
+var rootsLanguageObserver=new MutationObserver(function(){
+ var next=lang();
+ if(next===rootsDisplayLanguage)return;
+ rootsDisplayLanguage=next;
+ if(mode&&selected&&!listing&&!rootsTableOpen&&!rootsAwaitingBinyanim
+    &&!document.body.classList.contains('roots-conjugation-open')
+    &&workspace().querySelector('.roots-heading')){
+   show();
+ }
+});
+document.querySelectorAll('.lang-btn[data-lang]').forEach(function(b){
+ rootsLanguageObserver.observe(b,{attributes:true,attributeFilter:['class']});
+});
 function list(){
  var w=workspace();w.replaceChildren();listing=true;
  var h=document.createElement('div');h.className='roots-db-title';h.textContent=tr('Личный список','У базі даних:','In the database:');w.append(h);
@@ -7429,4 +7444,25 @@ body.hebrew-roots-mode.roots-conjugation-open #verbsPanel #conjScreen > .conj-in
   margin-top:0!important;
 }
 </style>
+
+<script id="direct-language-table-refresh">
+(function(){
+ var last=document.querySelector('.lang-btn.active')?.dataset.lang;
+ var observer=new MutationObserver(function(){
+  var next=document.querySelector('.lang-btn.active')?.dataset.lang;
+  if(!next||next===last)return;
+  last=next;
+  var panel=document.getElementById('verbsPanel');
+  var record=window.__currentSavedConjugation;
+  if(document.body.classList.contains('independent-examples-mode'))return;
+  if(panel?.classList.contains('analog-table-open')&&record){
+   window.openSavedVerbRecord(record);
+  }
+ });
+ document.querySelectorAll('.lang-btn[data-lang]').forEach(function(b){
+  observer.observe(b,{attributes:true,attributeFilter:['class']});
+ });
+})();
+</script>
+
 </body></html>
